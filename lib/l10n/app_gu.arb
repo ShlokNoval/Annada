@@ -258,9 +258,60 @@
                   "noDescriptionAvailable": "કોઈ વર્ણન ઉપલબ્ધ નથી.",
                   "noTitle": "શીર્ષક ઉપલબ્ધ નથી",
                   "noSubtitle": "ઉપશીર્ષક ઉપલબ્ધ નથી",
-                  "noContentAvailable": "સામગ્રી ઉપલબ્ધ નથી."
+                  "noContentAvailable": "સામગ્રી ઉપલબ્ધ નથી.",
 
 
+
+
+
+  "noRain": "વરસાદ નથી",
+  "lightRain": "હળવો વરસાદ",
+  "moderateRain": "મધ્યમ વરસાદ",
+  "heavyRain": "ભારે વરસાદ",
+  "irrigationNeeded": "સિંચાઈ જરૂરી",
+  "noIrrigationNeeded": "સિંચાઈની જરૂર નથી",
+  "avoidIrrigation": "સિંચાઈ ટાળો",
+  "lightIrrigationOptional": "હળવી સિંચાઈ કરી શકાય",
+
+
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "જમીન પસંદ કરો",
+  "yieldPrediction": "ઉપજ પૂર્વાનુમાન",
+  "area": "વિસ્તાર",
+  "hectares": "હેક્ટર",
+  "selectCrop": "પાક પસંદ કરો",
+  "soilType": "માટીનો પ્રકાર",
+  "getAccurateAIPrediction": "ચોક્કસ AI પૂર્વાનુમાન મેળવો",
+  "gettingAIPrediction": "AI પૂર્વાનુમાન મેળવી રહ્યું છે...",
+  "noInternetForAIPrediction": "AI આધારિત ઉપજ પૂર્વાનુમાન માટે ઇન્ટરનેટ કનેક્ટ કરો.",
+  "nameYourLandPlot": "તમારી જમીનનું નામ આપો",
+  "enterLandNameHint": "જમીનનું નામ દાખલ કરો",
+  "cancel": "રદ કરો",
+  "next": "આગળ",
+  "close": "બંધ કરો",
+  "selectAtLeast3Points": "પ્લોટ બનાવવા માટે ઓછામાં ઓછા 3 પોઇન્ટ્સ પસંદ કરો",
+  "yieldPredictor": "ઉપજ પૂર્વાનુમાન",
+  "somethingWentWrong": "કંઈક ખોટું થયું. કૃપા કરીને ફરી પ્રયાસ કરો.",
+
+  "cropRice": "ચોખા",
+  "cropWheat": "ઘઉં",
+  "cropCotton": "કપાસ",
+  "cropSugarcane": "ગાયર",
+  "cropMaize": "મકાઈ",
+  "cropSoybean": "સોયાબીન",
+  "cropGroundnut": "મગફળી",
+  "cropTurmeric": "હળદર",
+  "cropOnion": "ડુંગળી",
+  "cropTomato": "ટમેટા",
+
+  "soilLoamy": "લોમી",
+  "soilClay": "કાદવવાળી",
+  "soilSandy": "રેતાળ",
+  "soilBlackSoil": "કાળી માટી",
+  "soilRedSoil": "લાલ માટી",
+  "soilLaterite": "લેટેરાઇટ",
+  "soilAlluvial": "જળોઢ",
+  "soilSilty": "સિલ્ટી"
 
 
 

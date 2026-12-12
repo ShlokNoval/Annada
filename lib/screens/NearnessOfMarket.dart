@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:annadaauth1/screens/map1.dart';
 import 'package:annadaauth1/screens/map2.dart';
-import 'package:annadaauth1/screens/map3.dart';
+import 'package:annadaauth1/screens/mandi_prices_page.dart';
 
 class NearnessOfMarketPage extends StatefulWidget {
   const NearnessOfMarketPage({super.key});
@@ -57,11 +57,11 @@ class _NearnessOfMarketPageState
                       onTap: () =>
                           _navigateToMap(context, const Map2Page()),
                     ),
-
+                    
                     MarketCard(
-                      marketName: loc.localRecyclingAgencies,
+                      marketName: 'Check Live Mandi Prices',
                       onTap: () =>
-                          _navigateToMap(context, const Map3Page()),
+                          _navigateToMap(context, const MandiPricesPage()),
                     ),
 
                   ],

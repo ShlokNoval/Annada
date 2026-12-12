@@ -258,8 +258,59 @@
                   "noDescriptionAvailable": "কোনো বিবরণ উপলব্ধ নেই।",
                   "noTitle": "কোনো শিরোনাম নেই",
                   "noSubtitle": "কোনো উপশিরোনাম নেই",
-                  "noContentAvailable": "কোনো বিষয়বস্তু উপলব্ধ নেই।"
+                  "noContentAvailable": "কোনো বিষয়বস্তু উপলব্ধ নেই।",
 
+
+
+
+  "noRain": "বৃষ্টি নেই",
+  "lightRain": "হালকা বৃষ্টি",
+  "moderateRain": "মাঝারি বৃষ্টি",
+  "heavyRain": "ভারী বৃষ্টি",
+  "irrigationNeeded": "সেচ প্রয়োজন",
+  "noIrrigationNeeded": "সেচের প্রয়োজন নেই",
+  "avoidIrrigation": "সেচ এড়িয়ে চলুন",
+  "lightIrrigationOptional": "হালকা সেচ করা যেতে পারে",
+
+
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "জমি নির্বাচন করুন",
+  "yieldPrediction": "ফলন পূর্বাভাস",
+  "area": "এলাকা",
+  "hectares": "হেক্টর",
+  "selectCrop": "ফসল নির্বাচন করুন",
+  "soilType": "মাটির ধরন",
+  "getAccurateAIPrediction": "সঠিক AI পূর্বাভাস পান",
+  "gettingAIPrediction": "AI পূর্বাভাস নেওয়া হচ্ছে...",
+  "noInternetForAIPrediction": "AI ভিত্তিক ফলন পূর্বাভাসের জন্য ইন্টারনেট সংযোগ করুন।",
+  "nameYourLandPlot": "আপনার জমির নাম দিন",
+  "enterLandNameHint": "জমির নাম লিখুন",
+  "cancel": "বাতিল করুন",
+  "next": "পরবর্তী",
+  "close": "বন্ধ করুন",
+  "selectAtLeast3Points": "প্লট তৈরি করতে কমপক্ষে ৩টি পয়েন্ট নির্বাচন করুন",
+  "yieldPredictor": "ফলন পূর্বাভাস",
+  "somethingWentWrong": "কিছু ভুল হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+
+  "cropRice": "ধান",
+  "cropWheat": "গম",
+  "cropCotton": "তুলা",
+  "cropSugarcane": "আখ",
+  "cropMaize": "ভুট্টা",
+  "cropSoybean": "সয়াবিন",
+  "cropGroundnut": "চিনাবাদাম",
+  "cropTurmeric": "হলুদ",
+  "cropOnion": "পেঁয়াজ",
+  "cropTomato": "টমেটো",
+
+  "soilLoamy": "লোমী",
+  "soilClay": "কাদামাটি",
+  "soilSandy": "বালুকাময়",
+  "soilBlackSoil": "কালো মাটি",
+  "soilRedSoil": "লাল মাটি",
+  "soilLaterite": "ল্যাটেরাইট",
+  "soilAlluvial": "জলোদ",
+  "soilSilty": "সিল্টি"
 
 
 

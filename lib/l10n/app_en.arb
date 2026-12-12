@@ -260,7 +260,60 @@
             "noDescriptionAvailable": "No description available.",
             "noTitle": "No title",
             "noSubtitle": "No subtitle",
-            "noContentAvailable": "No content available."
+            "noContentAvailable": "No content available.",
+
+              "noRain": "No Rain",
+              "lightRain": "Light Rain",
+              "moderateRain": "Moderate Rain",
+              "heavyRain": "Heavy Rain",
+              "irrigationNeeded": "Irrigation needed",
+              "noIrrigationNeeded": "No irrigation needed",
+              "avoidIrrigation": "Avoid irrigation",
+              "lightIrrigationOptional": "Light irrigation optional",
+
+
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "Select Land",
+  "yieldPrediction": "Yield Prediction",
+  "area": "Area",
+  "hectares": "Hectares",
+  "selectCrop": "Select Crop",
+  "soilType": "Soil Type",
+  "getAccurateAIPrediction": "Get Accurate AI Prediction",
+  "gettingAIPrediction": "Getting AI Prediction...",
+  "noInternetForAIPrediction": "Please connect to the internet for AI-powered yield predictions.",
+  "nameYourLandPlot": "Name Your Land Plot",
+  "enterLandNameHint": "Enter land name",
+  "cancel": "Cancel",
+  "next": "Next",
+  "close": "Close",
+  "selectAtLeast3Points": "Please select at least 3 points to form a plot",
+  "yieldPredictor": "Yield Predictor",
+  "somethingWentWrong": "Something went wrong. Please try again.",
+
+  "cropRice": "Rice",
+  "cropWheat": "Wheat",
+  "cropCotton": "Cotton",
+  "cropSugarcane": "Sugarcane",
+  "cropMaize": "Maize",
+  "cropSoybean": "Soybean",
+  "cropGroundnut": "Groundnut",
+  "cropTurmeric": "Turmeric",
+  "cropOnion": "Onion",
+  "cropTomato": "Tomato",
+
+  "soilLoamy": "Loamy",
+  "soilClay": "Clay",
+  "soilSandy": "Sandy",
+  "soilBlackSoil": "Black Soil",
+  "soilRedSoil": "Red Soil",
+  "soilLaterite": "Laterite",
+  "soilAlluvial": "Alluvial",
+  "soilSilty": "Silty"
+
+
+
+
 
 
 

@@ -75,7 +75,6 @@ class _ImageDetectionPageState extends State<ImageDetectionPage> {
     final String apiUrl =
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey";
 
-    // 🔥 Detect selected language
     final langCode = Localizations.localeOf(context).languageCode;
 
     String languageName;
@@ -200,131 +199,131 @@ Do not include any greetings, introductions, or additional text outside this str
 
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
+        child: SingleChildScrollView(   // ✅ ADDED
+          child: Column(
+            children: [
 
-            Card(
-              elevation: 6,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => _pickImage(ImageSource.gallery),
-                child: Container(
-                  height: 200,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: Colors.green.shade50,
-                  ),
-                  child: _image != null
-                      ? ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.file(_image!, fit: BoxFit.cover),
-                  )
-                      : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.add_photo_alternate,
-                          size: 60,
-                          color: Colors.green.shade600),
-                      const SizedBox(height: 8),
-                      Text(
-                        loc.tapToSelectImage,
-                        style: TextStyle(
-                          color: Colors.green.shade700,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
+              Card(
+                elevation: 6,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => _pickImage(ImageSource.gallery),
+                  child: Container(
+                    height: 200,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      color: Colors.green.shade50,
+                    ),
+                    child: _image != null
+                        ? ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.file(_image!, fit: BoxFit.cover),
+                    )
+                        : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.add_photo_alternate,
+                            size: 60,
+                            color: Colors.green.shade600),
+                        const SizedBox(height: 8),
+                        Text(
+                          loc.tapToSelectImage,
+                          style: TextStyle(
+                            color: Colors.green.shade700,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
 
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: () =>
-                      _pickImage(ImageSource.gallery),
-                  icon: const Icon(Icons.upload_file),
-                  label: Text(loc.uploadImage),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: () =>
+                        _pickImage(ImageSource.gallery),
+                    icon: const Icon(Icons.upload_file),
+                    label: Text(loc.uploadImage),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green.shade600,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 12),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () =>
+                        _pickImage(ImageSource.camera),
+                    icon: const Icon(Icons.camera_alt),
+                    label: Text(loc.takePhoto),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green.shade600,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 12),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+
+              TextField(
+                controller: _cropController,
+                decoration: InputDecoration(
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  labelText: loc.enterCropType,
+                  prefixIcon: const Icon(
+                    Icons.grass,
+                    color: Colors.green,
+                  ),
+                  filled: true,
+                  fillColor: Colors.white,
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _canAnalyze ? _analyzeCrop : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green.shade600,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 12),
+                    backgroundColor: _canAnalyze
+                        ? Colors.green.shade600
+                        : Colors.grey,
+                    padding:
+                    const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius:
+                      BorderRadius.circular(12),
+                    ),
+                    elevation: _canAnalyze ? 6 : 0,
                   ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () =>
-                      _pickImage(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt),
-                  label: Text(loc.takePhoto),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green.shade600,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 12),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 20),
-
-            TextField(
-              controller: _cropController,
-              decoration: InputDecoration(
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                labelText: loc.enterCropType,
-                prefixIcon: const Icon(
-                  Icons.grass,
-                  color: Colors.green,
-                ),
-                filled: true,
-                fillColor: Colors.white,
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _canAnalyze ? _analyzeCrop : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _canAnalyze
-                      ? Colors.green.shade600
-                      : Colors.grey,
-                  padding:
-                  const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius:
-                    BorderRadius.circular(12),
-                  ),
-                  elevation: _canAnalyze ? 6 : 0,
-                ),
-                child: Text(
-                  loc.uploadAndAnalyze,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
+                  child: Text(
+                    loc.uploadAndAnalyze,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
-            ),
 
-            const SizedBox(height: 20),
+              const SizedBox(height: 20),
 
-            if (_resultText != null)
-              Expanded(
-                child: Card(
+              if (_resultText != null)
+                Card(   // ✅ REMOVED Expanded
                   elevation: 4,
                   shape: RoundedRectangleBorder(
                     borderRadius:
@@ -337,22 +336,20 @@ Do not include any greetings, introductions, or additional text outside this str
                       BorderRadius.circular(12),
                       color: Colors.white,
                     ),
-                    child: SingleChildScrollView(
-                      child: MarkdownBody(
-                        data: _resultText!,
-                        selectable: true,
-                        styleSheet: MarkdownStyleSheet(
-                          p: const TextStyle(
-                            fontSize: 16,
-                            height: 1.4,
-                          ),
+                    child: MarkdownBody(
+                      data: _resultText!,
+                      selectable: true,
+                      styleSheet: MarkdownStyleSheet(
+                        p: const TextStyle(
+                          fontSize: 16,
+                          height: 1.4,
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

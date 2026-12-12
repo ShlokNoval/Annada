@@ -258,9 +258,57 @@
                   "noDescriptionAvailable": "ವಿವರಣೆ ಲಭ್ಯವಿಲ್ಲ.",
                   "noTitle": "ಶೀರ್ಷಿಕೆ ಇಲ್ಲ",
                   "noSubtitle": "ಉಪಶೀರ್ಷಿಕೆ ಇಲ್ಲ",
-                  "noContentAvailable": "ವಿಷಯ ಲಭ್ಯವಿಲ್ಲ."
+                  "noContentAvailable": "ವಿಷಯ ಲಭ್ಯವಿಲ್ಲ.",
 
 
+
+  "noRain": "ಮಳೆ ಇಲ್ಲ",
+  "lightRain": "ಸಹಜ ಮಳೆ",
+  "moderateRain": "ಮಧ್ಯಮ ಮಳೆ",
+  "heavyRain": "ಭಾರಿ ಮಳೆ",
+  "irrigationNeeded": "ನೀರಾವರಿ ಅಗತ್ಯ",
+  "noIrrigationNeeded": "ನೀರಾವರಿ ಅಗತ್ಯವಿಲ್ಲ",
+  "avoidIrrigation": "ನೀರಾವರಿ ತಪ್ಪಿಸಿ",
+  "lightIrrigationOptional": "ಸ್ವಲ್ಪ ನೀರಾವರಿ ಮಾಡಬಹುದು",
+
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "ಭೂಮಿ ಆಯ್ಕೆಮಾಡಿ",
+  "yieldPrediction": "ಇಳುವರಿ ಮುನ್ಸೂಚನೆ",
+  "area": "ಪ್ರದೇಶ",
+  "hectares": "ಹೆಕ್ಟೇರ್",
+  "selectCrop": "ಬೆಳೆ ಆಯ್ಕೆಮಾಡಿ",
+  "soilType": "ಮಣ್ಣಿನ ಪ್ರಕಾರ",
+  "getAccurateAIPrediction": "ನಿಖರ AI ಮುನ್ಸೂಚನೆ ಪಡೆಯಿರಿ",
+  "gettingAIPrediction": "AI ಮುನ್ಸೂಚನೆ ಪಡೆಯಲಾಗುತ್ತಿದೆ...",
+  "noInternetForAIPrediction": "AI ಆಧಾರಿತ ಇಳುವರಿ ಮುನ್ಸೂಚನೆಗಾಗಿ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕಿಸಿ.",
+  "nameYourLandPlot": "ನಿಮ್ಮ ಭೂಮಿಯ ಹೆಸರು ನೀಡಿ",
+  "enterLandNameHint": "ಭೂಮಿಯ ಹೆಸರು ನಮೂದಿಸಿ",
+  "cancel": "ರದ್ದುಮಾಡಿ",
+  "next": "ಮುಂದೆ",
+  "close": "ಮುಚ್ಚಿ",
+  "selectAtLeast3Points": "ಪ್ಲಾಟ್ ರಚಿಸಲು ಕನಿಷ್ಠ 3 ಪಾಯಿಂಟ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+  "yieldPredictor": "ಇಳುವರಿ ಮುನ್ಸೂಚನೆ",
+  "somethingWentWrong": "ಏನೋ ತಪ್ಪಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+
+  "cropRice": "ಅಕ್ಕಿ",
+  "cropWheat": "ಗೋಧಿ",
+  "cropCotton": "ಹತ್ತಿ",
+  "cropSugarcane": "ಕಬ್ಬು",
+  "cropMaize": "ಮೆಕ್ಕೆ ಜೋಳ",
+  "cropSoybean": "ಸೋಯಾಬೀನ್",
+  "cropGroundnut": "ಕಡಲೆಕಾಯಿ",
+  "cropTurmeric": "ಅರಶಿನ",
+  "cropOnion": "ಈರುಳ್ಳಿ",
+  "cropTomato": "ಟೊಮ್ಯಾಟೊ",
+
+  "soilLoamy": "ಲೋಮಿ",
+  "soilClay": "ಕೆಸರು ಮಣ್ಣು",
+  "soilSandy": "ಮರಳು ಮಣ್ಣು",
+  "soilBlackSoil": "ಕಪ್ಪು ಮಣ್ಣು",
+  "soilRedSoil": "ಕೆಂಪು ಮಣ್ಣು",
+  "soilLaterite": "ಲ್ಯಾಟರೈಟ್",
+  "soilAlluvial": "ಜಲೋಡ್",
+  "soilSilty": "ಸಿಲ್ಟಿ"
 
 
 

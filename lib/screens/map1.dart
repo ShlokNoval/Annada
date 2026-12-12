@@ -55,10 +55,10 @@ class _Map1PageState extends State<Map1Page> {
       "https://www.google.com/maps/search/?api=1&query=$lat,$lng",
     );
 
-    if (await canLaunchUrl(googleUrl)) {
-      await launchUrl(googleUrl,
-          mode: LaunchMode.externalApplication);
-    }
+    await launchUrl(
+      googleUrl,
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   @override

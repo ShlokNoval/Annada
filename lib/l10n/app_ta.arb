@@ -257,7 +257,58 @@
         "noDescriptionAvailable": "விளக்கம் இல்லை.",
         "noTitle": "தலைப்பு இல்லை",
         "noSubtitle": "துணைத் தலைப்பு இல்லை",
-        "noContentAvailable": "உள்ளடக்கம் இல்லை."
+        "noContentAvailable": "உள்ளடக்கம் இல்லை.",
+
+
+
+  "noRain": "மழை இல்லை",
+  "lightRain": "இலேசான மழை",
+  "moderateRain": "மிதமான மழை",
+  "heavyRain": "கனமழை",
+  "irrigationNeeded": "நீர்ப்பாசனம் தேவை",
+  "noIrrigationNeeded": "நீர்ப்பாசனம் தேவையில்லை",
+  "avoidIrrigation": "நீர்ப்பாசனம் தவிர்க்கவும்",
+  "lightIrrigationOptional": "சிறிதளவு நீர்ப்பாசனம் செய்யலாம்",
+
+
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "நிலத்தைத் தேர்ந்தெடுக்கவும்",
+  "yieldPrediction": "விளைச்சல் முன்கணிப்பு",
+  "area": "பரப்பளவு",
+  "hectares": "ஹெக்டேர்",
+  "selectCrop": "பயிரைத் தேர்ந்தெடுக்கவும்",
+  "soilType": "மண் வகை",
+  "getAccurateAIPrediction": "துல்லியமான AI முன்கணிப்பைப் பெறுங்கள்",
+  "gettingAIPrediction": "AI முன்கணிப்பு பெறப்படுகிறது...",
+  "noInternetForAIPrediction": "AI அடிப்படையிலான விளைச்சல் முன்கணிப்புக்கு இணையத்துடன் இணைக்கவும்.",
+  "nameYourLandPlot": "உங்கள் நிலத்திற்கு பெயர் கொடுங்கள்",
+  "enterLandNameHint": "நிலத்தின் பெயரை உள்ளிடவும்",
+  "cancel": "ரத்து செய்",
+  "next": "அடுத்து",
+  "close": "மூடு",
+  "selectAtLeast3Points": "பிளாட்டை உருவாக்க குறைந்தபட்சம் 3 புள்ளிகளைத் தேர்ந்தெடுக்கவும்",
+  "yieldPredictor": "விளைச்சல் முன்கணிப்பு",
+  "somethingWentWrong": "ஏதோ தவறு நடந்தது. தயவுசெய்து மீண்டும் முயற்சி செய்யுங்கள்.",
+
+  "cropRice": "அரிசி",
+  "cropWheat": "கோதுமை",
+  "cropCotton": "பஞ்சு",
+  "cropSugarcane": "கரும்பு",
+  "cropMaize": "மக்காச்சோளம்",
+  "cropSoybean": "சோயாபீன்",
+  "cropGroundnut": "வேர்க்கடலை",
+  "cropTurmeric": "மஞ்சள்",
+  "cropOnion": "வெங்காயம்",
+  "cropTomato": "தக்காளி",
+
+  "soilLoamy": "லோமி",
+  "soilClay": "களிமண்",
+  "soilSandy": "மணல் மண்",
+  "soilBlackSoil": "கருப்பு மண்",
+  "soilRedSoil": "சிவப்பு மண்",
+  "soilLaterite": "லேட்டரைட்",
+  "soilAlluvial": "ஜலோட்",
+  "soilSilty": "சில்டி"
 
 
 

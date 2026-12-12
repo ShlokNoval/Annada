@@ -258,13 +258,55 @@
                   "noDescriptionAvailable": "कोणतेही वर्णन उपलब्ध नाही.",
                   "noTitle": "शीर्षक उपलब्ध नाही",
                   "noSubtitle": "उपशीर्षक उपलब्ध नाही",
-                  "noContentAvailable": "माहिती उपलब्ध नाही."
+                  "noContentAvailable": "माहिती उपलब्ध नाही.",
 
 
+  "noRain": "पाऊस नाही",
+  "lightRain": "हलका पाऊस",
+  "moderateRain": "मध्यम पाऊस",
+  "heavyRain": "मुसळधार पाऊस",
+  "irrigationNeeded": "पाणी देणे आवश्यक",
+  "noIrrigationNeeded": "पाणी देण्याची गरज नाही",
+  "avoidIrrigation": "पाणी देणे टाळा",
+  "lightIrrigationOptional": "हलके पाणी देणे चालेल",
 
 
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "जमीन निवडा",
+  "yieldPrediction": "उत्पन्न पूर्वानुमान",
+  "area": "क्षेत्र",
+  "hectares": "हेक्टर",
+  "selectCrop": "पीक निवडा",
+  "soilType": "मातीचा प्रकार",
+  "getAccurateAIPrediction": "अचूक AI पूर्वानुमान मिळवा",
+  "gettingAIPrediction": "AI पूर्वानुमान घेत आहे...",
+  "noInternetForAIPrediction": "AI आधारित उत्पन्न पूर्वानुमानासाठी इंटरनेटशी कनेक्ट करा.",
+  "nameYourLandPlot": "तुमच्या जमिनीचे नाव द्या",
+  "enterLandNameHint": "जमिनीचे नाव प्रविष्ट करा",
+  "cancel": "रद्द करा",
+  "next": "पुढे",
+  "close": "बंद करा",
+  "selectAtLeast3Points": "प्लॉट तयार करण्यासाठी किमान 3 पॉइंट्स निवडा",
+  "yieldPredictor": "उत्पन्न पूर्वानुमान",
+  "somethingWentWrong": "काहीतरी चुकलं. कृपया पुन्हा प्रयत्न करा.",
 
+  "cropRice": "तांदूळ",
+  "cropWheat": "गहू",
+  "cropCotton": "कापूस",
+  "cropSugarcane": "ऊस",
+  "cropMaize": "मका",
+  "cropSoybean": "सोयाबीन",
+  "cropGroundnut": "मूगफळी",
+  "cropTurmeric": "हळद",
+  "cropOnion": "कांदा",
+  "cropTomato": "टोमॅटो",
 
-
-
+  "soilLoamy": "दोमट",
+  "soilClay": "चिकणी माती",
+  "soilSandy": "वाळूची",
+  "soilBlackSoil": "काळी माती",
+  "soilRedSoil": "लाल माती",
+  "soilLaterite": "लेटराइट",
+  "soilAlluvial": "जलोढ",
+  "soilSilty": "सिल्टी"
 }

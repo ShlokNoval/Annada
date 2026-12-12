@@ -257,7 +257,59 @@
                   "noDescriptionAvailable": "कोई विवरण उपलब्ध नहीं है।",
                   "noTitle": "कोई शीर्षक नहीं",
                   "noSubtitle": "कोई उपशीर्षक नहीं",
-                  "noContentAvailable": "कोई सामग्री उपलब्ध नहीं है।"
+                  "noContentAvailable": "कोई सामग्री उपलब्ध नहीं है।",
+
+
+                   "noRain": "बारिश नहीं",
+                   "lightRain": "हल्की बारिश",
+                   "moderateRain": "मध्यम बारिश",
+                   "heavyRain": "भारी बारिश",
+                   "irrigationNeeded": "सिंचाई आवश्यक",
+                   "noIrrigationNeeded": "सिंचाई की आवश्यकता नहीं",
+                   "avoidIrrigation": "सिंचाई से बचें",
+                   "lightIrrigationOptional": "हल्की सिंचाई वैकल्पिक",
+
+
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "भूमि चुनें",
+  "yieldPrediction": "उपज पूर्वानुमान",
+  "area": "क्षेत्र",
+  "hectares": "हेक्टेयर",
+  "selectCrop": "फसल चुनें",
+  "soilType": "मिट्टी का प्रकार",
+  "getAccurateAIPrediction": "सटीक AI पूर्वानुमान प्राप्त करें",
+  "gettingAIPrediction": "AI पूर्वानुमान प्राप्त हो रहा है...",
+  "noInternetForAIPrediction": "AI आधारित उपज पूर्वानुमान के लिए इंटरनेट से कनेक्ट करें।",
+  "nameYourLandPlot": "अपनी भूमि का नाम दें",
+  "enterLandNameHint": "भूमि का नाम दर्ज करें",
+  "cancel": "रद्द करें",
+  "next": "आगे",
+  "close": "बंद करें",
+  "selectAtLeast3Points": "भूमि बनाने के लिए कम से कम 3 पॉइंट्स चुनें",
+  "yieldPredictor": "उपज पूर्वानुमान",
+  "somethingWentWrong": "कुछ गलत हो गया। कृपया फिर से प्रयास करें।",
+
+  "cropRice": "चावल",
+  "cropWheat": "गेहूं",
+  "cropCotton": "कपास",
+  "cropSugarcane": "गन्ना",
+  "cropMaize": "मक्का",
+  "cropSoybean": "सोयाबीन",
+  "cropGroundnut": "मूंगफली",
+  "cropTurmeric": "हल्दी",
+  "cropOnion": "प्याज",
+  "cropTomato": "टमाटर",
+
+  "soilLoamy": "दोमट",
+  "soilClay": "चिकनी मिट्टी",
+  "soilSandy": "रेतीली",
+  "soilBlackSoil": "काली मिट्टी",
+  "soilRedSoil": "लाल मिट्टी",
+  "soilLaterite": "लेटराइट",
+  "soilAlluvial": "जलोढ़",
+  "soilSilty": "सिल्टी"
+
+
 
 
 

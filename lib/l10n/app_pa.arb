@@ -258,15 +258,57 @@
                   "noDescriptionAvailable": "ਕੋਈ ਵੇਰਵਾ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
                   "noTitle": "ਕੋਈ ਸਿਰਲੇਖ ਨਹੀਂ",
                   "noSubtitle": "ਕੋਈ ਉਪਸਿਰਲੇਖ ਨਹੀਂ",
-                  "noContentAvailable": "ਕੋਈ ਸਮੱਗਰੀ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।"
+                  "noContentAvailable": "ਕੋਈ ਸਮੱਗਰੀ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
 
 
 
+  "noRain": "ਮੀਂਹ ਨਹੀਂ",
+  "lightRain": "ਹਲਕਾ ਮੀਂਹ",
+  "moderateRain": "ਦਰਮਿਆਨਾ ਮੀਂਹ",
+  "heavyRain": "ਭਾਰੀ ਮੀਂਹ",
+  "irrigationNeeded": "ਸਿੰਚਾਈ ਦੀ ਲੋੜ ਹੈ",
+  "noIrrigationNeeded": "ਸਿੰਚਾਈ ਦੀ ਲੋੜ ਨਹੀਂ",
+  "avoidIrrigation": "ਸਿੰਚਾਈ ਤੋਂ ਬਚੋ",
+  "lightIrrigationOptional": "ਹਲਕੀ ਸਿੰਚਾਈ ਕਰ ਸਕਦੇ ਹੋ",
 
 
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "ਜ਼ਮੀਨ ਚੁਣੋ",
+  "yieldPrediction": "ਝਾੜ ਪੂਰਵ ਅਨੁਮਾਨ",
+  "area": "ਖੇਤਰ",
+  "hectares": "ਹੈਕਟੇਅਰ",
+  "selectCrop": "ਫਸਲ ਚੁਣੋ",
+  "soilType": "ਮਿੱਟੀ ਦੀ ਕਿਸਮ",
+  "getAccurateAIPrediction": "ਸਟੀਕ AI ਪੂਰਵ ਅਨੁਮਾਨ ਪ੍ਰਾਪਤ ਕਰੋ",
+  "gettingAIPrediction": "AI ਪੂਰਵ ਅਨੁਮਾਨ ਲਿਆ ਜਾ ਰਿਹਾ ਹੈ...",
+  "noInternetForAIPrediction": "AI ਆਧਾਰਿਤ ਝਾੜ ਪੂਰਵ ਅਨੁਮਾਨ ਲਈ ਇੰਟਰਨੈੱਟ ਨਾਲ ਕਨੈਕਟ ਕਰੋ।",
+  "nameYourLandPlot": "ਆਪਣੀ ਜ਼ਮੀਨ ਦਾ ਨਾਮ ਦਿਓ",
+  "enterLandNameHint": "ਜ਼ਮੀਨ ਦਾ ਨਾਮ ਦਾਖਲ ਕਰੋ",
+  "cancel": "ਰੱਦ ਕਰੋ",
+  "next": "ਅੱਗੇ",
+  "close": "ਬੰਦ ਕਰੋ",
+  "selectAtLeast3Points": "ਪਲਾਟ ਬਣਾਉਣ ਲਈ ਘੱਟੋ-ਘੱਟ 3 ਪੁਆਇੰਟ ਚੁਣੋ",
+  "yieldPredictor": "ਝਾੜ ਪੂਰਵ ਅਨੁਮਾਨ",
+  "somethingWentWrong": "ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਫਿਰ ਤੋਂ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
 
+  "cropRice": "ਚੌਲ",
+  "cropWheat": "ਗੇਹੂੰ",
+  "cropCotton": "ਕਪਾਹ",
+  "cropSugarcane": "ਗੰਨਾ",
+  "cropMaize": "ਮੱਕੀ",
+  "cropSoybean": "ਸੋਇਆਬੀਨ",
+  "cropGroundnut": "ਮੂੰਗਫਲੀ",
+  "cropTurmeric": "ਹਲਦੀ",
+  "cropOnion": "ਪਿਆਜ਼",
+  "cropTomato": "ਟਮਾਟਰ",
 
-
-
+  "soilLoamy": "ਲੋਮੀ",
+  "soilClay": "ਚਿਕਣੀ ਮਿੱਟੀ",
+  "soilSandy": "ਰੇਤਲੀ",
+  "soilBlackSoil": "ਕਾਲੀ ਮਿੱਟੀ",
+  "soilRedSoil": "ਲਾਲ ਮਿੱਟੀ",
+  "soilLaterite": "ਲੈਟਰਾਈਟ",
+  "soilAlluvial": "ਜਲੋੜ",
+  "soilSilty": "ਸਿਲਟੀ"
 
 }

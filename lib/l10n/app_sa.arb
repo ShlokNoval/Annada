@@ -241,7 +241,58 @@
       "addNewTask": "नूतनं कार्यं योजयतु...",
       "noTasksYet": "अद्यापि कार्यं नास्ति। स्वस्य प्रथमं कार्यं योजयतु।",
       "upcomingTasks": "आगामि कार्याणि",
-      "completedTasks": "पूर्णीकृत कार्याणि"
+      "completedTasks": "पूर्णीकृत कार्याणि",
+
+
+
+  "noRain": "वृष्टिः नास्ति",
+  "lightRain": "लघु वृष्टिः",
+  "moderateRain": "मध्यम वृष्टिः",
+  "heavyRain": "तीव्र वृष्टिः",
+  "irrigationNeeded": "सिंचनम् आवश्यकम्",
+  "noIrrigationNeeded": "सिंचनम् न आवश्यकम्",
+  "avoidIrrigation": "सिंचनम् परिहरतु",
+  "lightIrrigationOptional": "लघु सिंचनम् शक्यते",
+
+
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "भूमिं चिनोतु",
+  "yieldPrediction": "उत्पादनपूर्वानुमानम्",
+  "area": "क्षेत्रम्",
+  "hectares": "हेक्टेयर्",
+  "selectCrop": "सस्यं चिनोतु",
+  "soilType": "मृत्तिकाप्रकारः",
+  "getAccurateAIPrediction": "सटीकं AI पूर्वानुमानं प्राप्नुहि",
+  "gettingAIPrediction": "AI पूर्वानुमानं गृह्यते...",
+  "noInternetForAIPrediction": "AI आधारित उत्पादनपूर्वानुमानाय इंटरनेट्सम्बन्धं कुर्वन्तु।",
+  "nameYourLandPlot": "स्वभूमेः नाम ददातु",
+  "enterLandNameHint": "भूमेः नाम प्रविशतु",
+  "cancel": "निरसयतु",
+  "next": "अग्रे",
+  "close": "पिधेहि",
+  "selectAtLeast3Points": "भूमिखण्डस्य निर्माणाय न्यूनातिन्यूनं त्रयः बिन्दवः चिनोतु",
+  "yieldPredictor": "उत्पादनपूर्वानुमानम्",
+  "somethingWentWrong": "किञ्चित् त्रुटिः अभवत्। पुनः प्रयतताम्।",
+
+  "cropRice": "धान्यम्",
+  "cropWheat": "गोधूमः",
+  "cropCotton": "कार्पासः",
+  "cropSugarcane": "इक्षुः",
+  "cropMaize": "मकायः",
+  "cropSoybean": "सोयाबीन्",
+  "cropGroundnut": "मुद्गफलम्",
+  "cropTurmeric": "हरिद्रा",
+  "cropOnion": "पालाण्डुः",
+  "cropTomato": "टमाटरः",
+
+  "soilLoamy": "लोमीय",
+  "soilClay": "मृत्तिका",
+  "soilSandy": "वालुकामय",
+  "soilBlackSoil": "कृष्णमृत्तिका",
+  "soilRedSoil": "रक्तमृत्तिका",
+  "soilLaterite": "लेटेराइट्",
+  "soilAlluvial": "जलोढ",
+  "soilSilty": "सिल्टी"
 
 
 

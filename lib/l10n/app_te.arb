@@ -258,9 +258,59 @@
                   "noDescriptionAvailable": "వివరణ అందుబాటులో లేదు.",
                   "noTitle": "శీర్షిక లేదు",
                   "noSubtitle": "ఉపశీర్షిక లేదు",
-                  "noContentAvailable": "కంటెంట్ అందుబాటులో లేదు."
+                  "noContentAvailable": "కంటెంట్ అందుబాటులో లేదు.",
 
 
+
+
+  "noRain": "వర్షం లేదు",
+  "lightRain": "తేలికపాటి వర్షం",
+  "moderateRain": "మధ్యస్థ వర్షం",
+  "heavyRain": "భారీ వర్షం",
+  "irrigationNeeded": "పారుదల అవసరం",
+  "noIrrigationNeeded": "పారుదల అవసరం లేదు",
+  "avoidIrrigation": "పారుదల నివారించండి",
+  "lightIrrigationOptional": "తేలికగా పారుదల చేయవచ్చు",
+
+
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "భూమి ఎంచుకోండి",
+  "yieldPrediction": "దిగుబడి ముందస్తు అంచనా",
+  "area": "ప్రాంతం",
+  "hectares": "హెక్టార్లు",
+  "selectCrop": "పంట ఎంచుకోండి",
+  "soilType": "నేల రకం",
+  "getAccurateAIPrediction": "ఖచ్చితమైన AI అంచనా పొందండి",
+  "gettingAIPrediction": "AI అంచనా పొందుతోంది...",
+  "noInternetForAIPrediction": "AI ఆధారిత దిగుబడి అంచనా కోసం ఇంటర్నెట్‌కి కనెక్ట్ చేయండి.",
+  "nameYourLandPlot": "మీ భూమికి పేరు ఇవ్వండి",
+  "enterLandNameHint": "భూమి పేరు నమోదు చేయండి",
+  "cancel": "రద్దు చేయండి",
+  "next": "తదుపరి",
+  "close": "మూసివేయి",
+  "selectAtLeast3Points": "ప్లాట్ ఏర్పాటు చేయడానికి కనీసం 3 పాయింట్లు ఎంచుకోండి",
+  "yieldPredictor": "దిగుబడి అంచనా",
+  "somethingWentWrong": "ఏదో తప్పు జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.",
+
+  "cropRice": "వరి",
+  "cropWheat": "గోధుమ",
+  "cropCotton": "పత్తి",
+  "cropSugarcane": "చెరకు",
+  "cropMaize": "మొక్కజొన్న",
+  "cropSoybean": "సోయాబీన్",
+  "cropGroundnut": "వేరుశెనగ",
+  "cropTurmeric": "పసుపు",
+  "cropOnion": "ఉల్లి",
+  "cropTomato": "టమాట",
+
+  "soilLoamy": "లోమీ",
+  "soilClay": "బంకమట్టి",
+  "soilSandy": "ఇసుక మట్టి",
+  "soilBlackSoil": "నల్ల మట్టి",
+  "soilRedSoil": "ఎర్ర మట్టి",
+  "soilLaterite": "లేటరైట్",
+  "soilAlluvial": "జలోడ్",
+  "soilSilty": "సిల్టీ"
 
 
 

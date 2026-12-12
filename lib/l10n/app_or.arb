@@ -257,13 +257,56 @@
                   "noDescriptionAvailable": "ବିବରଣୀ ଉପଲବ୍ଧ ନାହିଁ।",
                   "noTitle": "ଶୀର୍ଷକ ନାହିଁ",
                   "noSubtitle": "ଉପଶୀର୍ଷକ ନାହିଁ",
-                  "noContentAvailable": "ବିଷୟବସ୍ତୁ ଉପଲବ୍ଧ ନାହିଁ।"
+                  "noContentAvailable": "ବିଷୟବସ୍ତୁ ଉପଲବ୍ଧ ନାହିଁ।",
 
 
 
+  "noRain": "ବର୍ଷା ନାହିଁ",
+  "lightRain": "ହଳୁକ ବର୍ଷା",
+  "moderateRain": "ମଧ୍ୟମ ବର୍ଷା",
+  "heavyRain": "ଭାରି ବର୍ଷା",
+  "irrigationNeeded": "ସିଞ୍ଚନ ଆବଶ୍ୟକ",
+  "noIrrigationNeeded": "ସିଞ୍ଚନ ଆବଶ୍ୟକ ନୁହେଁ",
+  "avoidIrrigation": "ସିଞ୍ଚନ ଏଡ଼ାନ୍ତୁ",
+  "lightIrrigationOptional": "ହଳୁକ ସିଞ୍ଚନ କରିପାରିବେ",
 
 
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "ଜମି ବାଛନ୍ତୁ",
+  "yieldPrediction": "ଫସଲ ପୂର୍ବାନୁମାନ",
+  "area": "କ୍ଷେତ୍ର",
+  "hectares": "ହେକ୍ଟର",
+  "selectCrop": "ଫସଲ ବାଛନ୍ତୁ",
+  "soilType": "ମାଟିର ପ୍ରକାର",
+  "getAccurateAIPrediction": "ସଠିକ AI ପୂର୍ବାନୁମାନ ପାଆନ୍ତୁ",
+  "gettingAIPrediction": "AI ପୂର୍ବାନୁମାନ ନେଉଛି...",
+  "noInternetForAIPrediction": "AI ଆଧାରିତ ଫସଲ ପୂର୍ବାନୁମାନ ପାଇଁ ଇଣ୍ଟରନେଟ୍ ସହ ସଂଯୋଗ କରନ୍ତୁ।",
+  "nameYourLandPlot": "ଆପଣଙ୍କ ଜମିର ନାମ ଦିଅନ୍ତୁ",
+  "enterLandNameHint": "ଜମିର ନାମ ପ୍ରବେଶ କରନ୍ତୁ",
+  "cancel": "ରଦ୍ଦ କରନ୍ତୁ",
+  "next": "ପରବର୍ତ୍ତୀ",
+  "close": "ବନ୍ଦ କରନ୍ତୁ",
+  "selectAtLeast3Points": "ପ୍ଲଟ ତିଆରି କରିବା ପାଇଁ ଅତିକମ୍ 3 ପଏଣ୍ଟ ବାଛନ୍ତୁ",
+  "yieldPredictor": "ଫସଲ ପୂର୍ବାନୁମାନ",
+  "somethingWentWrong": "କିଛି ଭୁଲ ହୋଇଛି। ଦୟାକରି ପୁନର୍ବାର ଚେଷ୍ଟା କରନ୍ତୁ।",
 
+  "cropRice": "ଧାନ",
+  "cropWheat": "ଗହମ",
+  "cropCotton": "କପା",
+  "cropSugarcane": "ଆଖୁ",
+  "cropMaize": "ମକା",
+  "cropSoybean": "ସୋୟାବିନ୍",
+  "cropGroundnut": "ଚିନାବାଦାମ",
+  "cropTurmeric": "ହଳଦୀ",
+  "cropOnion": "ପିଆଜ",
+  "cropTomato": "ଟମାଟୋ",
 
-
+  "soilLoamy": "ଲୋମୀ",
+  "soilClay": "କାଦୁଅ ମାଟି",
+  "soilSandy": "ବାଲୁକାମୟ",
+  "soilBlackSoil": "କଳା ମାଟି",
+  "soilRedSoil": "ଲାଲ ମାଟି",
+  "soilLaterite": "ଲେଟେରାଇଟ୍",
+  "soilAlluvial": "ଜଳୋଢ",
+  "soilSilty": "ସିଲ୍ଟି"
 }

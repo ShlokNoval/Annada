@@ -257,10 +257,57 @@
         "noDescriptionAvailable": "کوئی وضاحت دستیاب نہیں ہے۔",
         "noTitle": "کوئی عنوان نہیں",
         "noSubtitle": "کوئی ذیلی عنوان نہیں",
-        "noContentAvailable": "کوئی مواد دستیاب نہیں ہے۔"
+        "noContentAvailable": "کوئی مواد دستیاب نہیں ہے۔",
 
 
+  "noRain": "بارش نہیں",
+  "lightRain": "ہلکی بارش",
+  "moderateRain": "درمیانی بارش",
+  "heavyRain": "شدید بارش",
+  "irrigationNeeded": "آبپاشی ضروری ہے",
+  "noIrrigationNeeded": "آبپاشی کی ضرورت نہیں",
+  "avoidIrrigation": "آبپاشی سے بچیں",
+  "lightIrrigationOptional": "ہلکی آبپاشی کی جا سکتی ہے",
 
+
+  "@@last_modified": "2026-04-04T18:30:00Z",
+  "selectLand": "زمین منتخب کریں",
+  "yieldPrediction": "پیداوار کی پیش گوئی",
+  "area": "علاقہ",
+  "hectares": "ہیکٹر",
+  "selectCrop": "فصل منتخب کریں",
+  "soilType": "مٹی کی قسم",
+  "getAccurateAIPrediction": "درست AI پیش گوئی حاصل کریں",
+  "gettingAIPrediction": "AI پیش گوئی حاصل کی جا رہی ہے...",
+  "noInternetForAIPrediction": "AI کی بنیاد پر پیداوار کی پیش گوئی کے لیے انٹرنیٹ سے منسلک ہوں۔",
+  "nameYourLandPlot": "اپنی زمین کا نام دیں",
+  "enterLandNameHint": "زمین کا نام درج کریں",
+  "cancel": "منسوخ کریں",
+  "next": "اگلا",
+  "close": "بند کریں",
+  "selectAtLeast3Points": "پلاٹ بنانے کے لیے کم از کم 3 پوائنٹس منتخب کریں",
+  "yieldPredictor": "پیداوار کی پیش گوئی",
+  "somethingWentWrong": "کچھ غلط ہو گیا ہے۔ براہ مہربانی دوبارہ کوشش کریں۔",
+
+  "cropRice": "چاول",
+  "cropWheat": "گیہوں",
+  "cropCotton": "کپاس",
+  "cropSugarcane": "گنے",
+  "cropMaize": "مکئی",
+  "cropSoybean": "سویابین",
+  "cropGroundnut": "مونگ پھلی",
+  "cropTurmeric": "ہلدی",
+  "cropOnion": "پیاز",
+  "cropTomato": "ٹماٹر",
+
+  "soilLoamy": "لومی",
+  "soilClay": "چکنی مٹی",
+  "soilSandy": "ریتلی",
+  "soilBlackSoil": "کالی مٹی",
+  "soilRedSoil": "لال مٹی",
+  "soilLaterite": "لیٹریٹ",
+  "soilAlluvial": "جلودی",
+  "soilSilty": "سلٹی"
 
 
 

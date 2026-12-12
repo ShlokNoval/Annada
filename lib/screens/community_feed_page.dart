@@ -287,20 +287,7 @@ class CommunityFeedPage extends StatelessWidget {
 
                       const SizedBox(height: 8),
 
-                      // 🔥 IMAGE DISPLAY
-                      if (imageUrl != null &&
-                          imageUrl.isNotEmpty)
-                        ClipRRect(
-                          borderRadius:
-                          BorderRadius.circular(
-                              12),
-                          child: Image.network(
-                            imageUrl,
-                            width:
-                            double.infinity,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
+                      // Image removed by user request
 
                       const SizedBox(height: 10),
 
