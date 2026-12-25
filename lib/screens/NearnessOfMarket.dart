@@ -8,13 +8,10 @@ class NearnessOfMarketPage extends StatefulWidget {
   const NearnessOfMarketPage({super.key});
 
   @override
-  State<NearnessOfMarketPage> createState() =>
-      _NearnessOfMarketPageState();
+  State<NearnessOfMarketPage> createState() => _NearnessOfMarketPageState();
 }
 
-class _NearnessOfMarketPageState
-    extends State<NearnessOfMarketPage> {
-
+class _NearnessOfMarketPageState extends State<NearnessOfMarketPage> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
@@ -30,7 +27,6 @@ class _NearnessOfMarketPageState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               // ───── Nearby Markets ─────
               Text(
                 loc.nearbyMarkets,
@@ -45,25 +41,19 @@ class _NearnessOfMarketPageState
               Expanded(
                 child: ListView(
                   children: [
-
                     MarketCard(
                       marketName: loc.locateFertilizerShops,
-                      onTap: () =>
-                          _navigateToMap(context, const Map1Page()),
+                      onTap: () => _navigateToMap(context, const Map1Page()),
                     ),
-
                     MarketCard(
                       marketName: loc.searchNearbyMarket,
-                      onTap: () =>
-                          _navigateToMap(context, const Map2Page()),
+                      onTap: () => _navigateToMap(context, const Map2Page()),
                     ),
-                    
                     MarketCard(
-                      marketName: 'Check Live Mandi Prices',
+                      marketName: loc.compareMarkets,
                       onTap: () =>
                           _navigateToMap(context, const MandiPricesPage()),
                     ),
-
                   ],
                 ),
               ),

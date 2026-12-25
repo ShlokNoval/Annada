@@ -1,3 +1,4 @@
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -30,7 +31,7 @@ class _Map2PageState extends State<Map2Page> {
       isLoading = true;
       error = null;
       markets = [];
-      searchInfo = 'Searching nearby markets...';
+      searchInfo = '';
     });
 
     try {
@@ -59,7 +60,7 @@ class _Map2PageState extends State<Map2Page> {
             keyword: null,
             apiKey: googleApiKey,
           );
-          if (results.isNotEmpty) searchInfo = 'Showing general markets';
+          if (results.isNotEmpty) searchInfo = 'general';
         } catch (_) {}
       }
 
@@ -73,7 +74,7 @@ class _Map2PageState extends State<Map2Page> {
             keyword: 'grocery',
             apiKey: googleApiKey,
           );
-          if (results.isNotEmpty) searchInfo = 'Showing supermarkets & grocery stores';
+          if (results.isNotEmpty) searchInfo = 'grocery';
         } catch (_) {}
       }
 
@@ -103,70 +104,72 @@ class _Map2PageState extends State<Map2Page> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Nearby Markets')),
+      appBar: AppBar(title: Text(loc.nearbyMarkets)),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : error != null
-          ? Center(child: Text('Error: $error'))
-          : markets.isEmpty
-          ? Center(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.search_off, size: 60, color: Colors.grey),
-              const SizedBox(height: 16),
-              const Text(
-                'No nearby markets found',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'Google has limited data for traditional mandis.\n'
-                    'Try in a bigger city or increase radius in location_helper.dart',
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      )
-          : Column(
-        children: [
-          if (searchInfo.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Text(
-                searchInfo,
-                style: const TextStyle(fontWeight: FontWeight.w500),
-              ),
-            ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: markets.length,
-              itemBuilder: (context, index) {
-                final market = markets[index];
-                final lat = market['geometry']['location']['lat'] as double;
-                final lng = market['geometry']['location']['lng'] as double;
+              ? Center(child: Text(loc.nearbyError))
+              : markets.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.search_off,
+                                size: 60, color: Colors.grey),
+                            const SizedBox(height: 16),
+                            Text(
+                              loc.emptyMarkets,
+                              style: TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        if (searchInfo.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: Text(
+                              searchInfo == 'general'
+                                  ? loc.generalMarkets
+                                  : loc.groceryStores,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        Expanded(
+                          child: ListView.builder(
+                            itemCount: markets.length,
+                            itemBuilder: (context, index) {
+                              final market = markets[index];
+                              final lat = market['geometry']['location']['lat']
+                                  as double;
+                              final lng = market['geometry']['location']['lng']
+                                  as double;
 
-                return Card(
-                  margin: const EdgeInsets.all(8),
-                  child: ListTile(
-                    onTap: () => openGoogleMaps(lat, lng),
-                    leading: const Icon(Icons.storefront, color: Colors.green),
-                    title: Text(market['name'] ?? 'No name'),
-                    subtitle: Text(market['vicinity'] ?? 'No address'),
-                    trailing: market['opening_hours']?['open_now'] == true
-                        ? const Text('Open', style: TextStyle(color: Colors.green))
-                        : const Text('Closed', style: TextStyle(color: Colors.red)),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
+                              return Card(
+                                margin: const EdgeInsets.all(8),
+                                child: ListTile(
+                                  onTap: () => openGoogleMaps(lat, lng),
+                                  leading: const Icon(Icons.storefront,
+                                      color: Colors.green),
+                                  title: Text(
+                                      market['name'] ?? loc.nameUnavailable),
+                                  subtitle: Text(market['vicinity'] ??
+                                      loc.addressUnavailable),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'farm_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
@@ -5,11 +6,82 @@ import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 class YojnaPage extends StatelessWidget {
   const YojnaPage({Key? key}) : super(key: key);
 
-  Future<void> _launchURL(String url) async {
-    final uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      throw 'Could not launch $url';
-    }
+  Future<void> _launchURL(BuildContext context, String url) async {
+    try {
+      if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication))
+        return;
+    } catch (_) {}
+    if (context.mounted)
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.serviceFailed)));
+  }
+
+  Future<void> _prepare(BuildContext context, bool insurance) async {
+    bool status = false;
+    final checked = <int>{};
+    await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(builder: (context, update) {
+              final loc = AppLocalizations.of(context)!;
+              final steps = status
+                  ? (insurance
+                      ? [loc.policyReady, loc.policyStatus]
+                      : [loc.registrationReady, loc.findRegistration])
+                  : (insurance
+                      ? [loc.cropInsurance, loc.cropWindow, loc.farmerCorner]
+                      : [
+                          loc.identityReady,
+                          loc.landCheck,
+                          loc.newRegistration
+                        ]);
+              final url = insurance
+                  ? (status
+                      ? 'https://pmfby.gov.in/status'
+                      : 'https://pmfby.gov.in/pmfbyDashboard')
+                  : (status
+                      ? 'https://www.pmkisan.gov.in/BeneficiaryStatus_New.aspx'
+                      : 'https://pmkisan.gov.in/');
+              return AlertDialog(
+                  title: Text(insurance ? loc.pmfbName : loc.pmKisanName),
+                  content: SingleChildScrollView(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    FarmPicker<bool>(
+                        value: status,
+                        decoration: InputDecoration(labelText: loc.schemeTask),
+                        items: [
+                          DropdownMenuItem(
+                              value: false, child: Text(loc.prepareApply)),
+                          DropdownMenuItem(
+                              value: true, child: Text(loc.checkStatus)),
+                        ],
+                        onChanged: (v) => update(() {
+                              status = v!;
+                              checked.clear();
+                            })),
+                    for (final (index, step) in steps.indexed)
+                      CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(step),
+                          value: checked.contains(index),
+                          onChanged: (v) => update(() {
+                                if (v == true) {
+                                  checked.add(index);
+                                } else {
+                                  checked.remove(index);
+                                }
+                              })),
+                    Text(
+                        '${loc.stepsChecked} · ${checked.length}/${steps.length}'),
+                  ])),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: Text(loc.close)),
+                    FilledButton(
+                        onPressed: () => _launchURL(context, url),
+                        child: Text(loc.officialService))
+                  ]);
+            }));
   }
 
   @override
@@ -18,12 +90,14 @@ class YojnaPage extends StatelessWidget {
 
     final List<Map<String, String>> schemes = [
       {
+        "id": "pmkisan",
         "name": loc.pmKisanName,
         "description": loc.pmKisanDesc,
         "url": "https://pmkisan.gov.in/",
         "logo": "assets/pm-kisan.png",
       },
       {
+        "id": "pmfby",
         "name": loc.pmfbName,
         "description": loc.pmfbDesc,
         "url": "https://pmfby.gov.in/",
@@ -65,12 +139,6 @@ class YojnaPage extends StatelessWidget {
         "url": "https://pgsindia-ncof.gov.in/",
         "logo": "assets/pkvy.png",
       },
-      {
-        "name": loc.dedsName,
-        "description": loc.dedsDesc,
-        "url": "https://nabard.org/",
-        "logo": "assets/deds.png",
-      },
     ];
 
     return Scaffold(
@@ -84,8 +152,8 @@ class YojnaPage extends StatelessWidget {
         itemBuilder: (context, index) {
           final scheme = schemes[index];
           return Card(
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             elevation: 5,
             margin: const EdgeInsets.symmetric(vertical: 8),
             child: Padding(
@@ -129,18 +197,18 @@ class YojnaPage extends StatelessWidget {
                   Align(
                     alignment: Alignment.centerRight,
                     child: ElevatedButton.icon(
-                      onPressed: () => _launchURL(scheme['url']!),
+                      onPressed: () => scheme['id'] != null
+                          ? _prepare(context, scheme['id'] == 'pmfby')
+                          : _launchURL(context, scheme['url']!),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green.shade700,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8)),
                       ),
-                      icon: const Icon(Icons.open_in_new,
-                          color: Colors.white),
+                      icon: const Icon(Icons.open_in_new, color: Colors.white),
                       label: Text(
-                        loc.applyNow,
-                        style:
-                        const TextStyle(color: Colors.white),
+                        scheme['id'] != null ? loc.prepareStatus : loc.applyNow,
+                        style: const TextStyle(color: Colors.white),
                       ),
                     ),
                   ),

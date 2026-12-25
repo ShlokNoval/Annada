@@ -1,3 +1,4 @@
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -11,8 +12,7 @@ class CreatePostPage extends StatefulWidget {
 }
 
 class _CreatePostPageState extends State<CreatePostPage> {
-  final TextEditingController _descriptionController =
-  TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
 
   bool _isLoading = false;
 
@@ -28,13 +28,10 @@ class _CreatePostPageState extends State<CreatePostPage> {
     try {
       // Get username
       final prefs = await SharedPreferences.getInstance();
-      final userName =
-          prefs.getString('userName') ?? "Farmer";
+      final userName = prefs.getString('userName');
 
       // Save Post in Firestore
-      await FirebaseFirestore.instance
-          .collection("posts")
-          .add({
+      await FirebaseFirestore.instance.collection("posts").add({
         "text": _descriptionController.text.trim(),
         "authorId": user.uid,
         "authorName": userName,
@@ -49,7 +46,8 @@ class _CreatePostPageState extends State<CreatePostPage> {
       debugPrint("Post error: $e");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Failed to post: $e")),
+          SnackBar(
+              content: Text(AppLocalizations.of(context)!.somethingWentWrong)),
         );
       }
     } finally {
@@ -61,25 +59,24 @@ class _CreatePostPageState extends State<CreatePostPage> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Create Post"),
+        title: Text(loc.newPost),
         backgroundColor: Colors.green,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-
             // Description
             TextField(
               controller: _descriptionController,
               maxLines: 5,
               decoration: InputDecoration(
-                hintText: "What's on your mind? Ask a question or share an update with the community...",
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12)
-                ),
+                hintText: loc.whatsHappening,
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
 
@@ -89,25 +86,19 @@ class _CreatePostPageState extends State<CreatePostPage> {
             _isLoading
                 ? const CircularProgressIndicator()
                 : SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _submitPost,
-                icon: const Icon(Icons.send),
-                label:
-                const Text("Post"),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                  Colors.green,
-                  foregroundColor: Colors.white,
-                  padding:
-                  const EdgeInsets.symmetric(
-                      vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)
-                  )
-                ),
-              ),
-            ),
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _submitPost,
+                      icon: const Icon(Icons.send),
+                      label: Text(loc.post),
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12))),
+                    ),
+                  ),
           ],
         ),
       ),

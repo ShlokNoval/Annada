@@ -30,15 +30,17 @@ class _RegisterUserScreenState extends State<RegisterUserScreen> {
         passwordController.text.trim(),
       );
 
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.userRegisteredSuccess)),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("${l10n.errorPrefix} ${e.toString()}")),
+        SnackBar(content: Text(l10n.registrationFailure)),
       );
     } finally {
-      setState(() => isLoading = false);
+      if (mounted) setState(() => isLoading = false);
     }
   }
 
@@ -66,7 +68,6 @@ class _RegisterUserScreenState extends State<RegisterUserScreen> {
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-
                   // 🌿 App Title
                   const Text(
                     "ANNADA",
@@ -108,7 +109,6 @@ class _RegisterUserScreenState extends State<RegisterUserScreen> {
                       key: _formKey,
                       child: Column(
                         children: [
-
                           // 📧 Email Field
                           TextFormField(
                             controller: emailController,
@@ -123,8 +123,7 @@ class _RegisterUserScreenState extends State<RegisterUserScreen> {
                               ),
                             ),
                             keyboardType: TextInputType.emailAddress,
-                            validator: (value) =>
-                            value == null || value.isEmpty
+                            validator: (value) => value == null || value.isEmpty
                                 ? l10n.emailRequired
                                 : null,
                           ),
@@ -146,9 +145,9 @@ class _RegisterUserScreenState extends State<RegisterUserScreen> {
                               ),
                             ),
                             validator: (value) =>
-                            value == null || value.length < 6
-                                ? l10n.passwordMinLength
-                                : null,
+                                value == null || value.length < 6
+                                    ? l10n.passwordMinLength
+                                    : null,
                           ),
 
                           const SizedBox(height: 30),
@@ -157,27 +156,27 @@ class _RegisterUserScreenState extends State<RegisterUserScreen> {
                           isLoading
                               ? const CircularProgressIndicator()
                               : SizedBox(
-                            width: double.infinity,
-                            height: 55,
-                            child: ElevatedButton(
-                              onPressed: registerUser,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF2E7D32),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(15),
+                                  width: double.infinity,
+                                  height: 55,
+                                  child: ElevatedButton(
+                                    onPressed: registerUser,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF2E7D32),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(15),
+                                      ),
+                                      elevation: 5,
+                                    ),
+                                    child: Text(
+                                      l10n.register,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                                elevation: 5,
-                              ),
-                              child: Text(
-                                l10n.register,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                     ),

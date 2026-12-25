@@ -1,3 +1,4 @@
+import 'quick_tour.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../main.dart';
@@ -12,7 +13,6 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
@@ -44,6 +44,7 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
 
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     String? lang = prefs.getString('selected_language');
 
     if (lang == null) {
@@ -57,7 +58,9 @@ class _SplashScreenState extends State<SplashScreen>
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => const AuthWrapper(),
+          builder: (_) => prefs.getBool(QuickTour.seenKey) == true
+              ? const AuthWrapper()
+              : const QuickTour(),
         ),
       );
     }

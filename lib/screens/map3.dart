@@ -1,4 +1,4 @@
-
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -18,7 +18,8 @@ class _Map3PageState extends State<Map3Page> {
   bool isLoading = true;
   String? error;
 
-  late final String googleApiKey = dotenv.env['PLACES_MAPS_API_KEY']!; // Replace with your API key
+  late final String googleApiKey =
+      dotenv.env['PLACES_MAPS_API_KEY']!; // Replace with your API key
 
   @override
   void initState() {
@@ -63,53 +64,47 @@ class _Map3PageState extends State<Map3Page> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nearby NGOs / Recycling Agencies'),
+        title: Text(loc.localRecyclingAgencies),
       ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : error != null
-          ? Center(child: Text('Error: $error'))
-          : ListView.builder(
-        itemCount: agencies.length,
-        itemBuilder: (context, index) {
-          final agency = agencies[index];
+              ? Center(child: Text(loc.nearbyError))
+              : ListView.builder(
+                  itemCount: agencies.length,
+                  itemBuilder: (context, index) {
+                    final agency = agencies[index];
 
-          final lat =
-          agency['geometry']['location']['lat'];
-          final lng =
-          agency['geometry']['location']['lng'];
+                    final lat = agency['geometry']['location']['lat'];
+                    final lng = agency['geometry']['location']['lng'];
 
-          return Card(
-            margin: const EdgeInsets.all(8),
-            child: ListTile(
-              onTap: () => openGoogleMaps(lat, lng),
-              leading: const Icon(
-                Icons.recycling,
-                color: Colors.green,
-              ),
-              title:
-              Text(agency['name'] ?? 'No name'),
-              subtitle: Text(
-                  agency['vicinity'] ?? 'No address'),
-              trailing: agency['opening_hours']
-              ?['open_now'] ==
-                  true
-                  ? const Text(
-                'Open',
-                style: TextStyle(
-                    color: Colors.green),
-              )
-                  : const Text(
-                'Closed',
-                style:
-                TextStyle(color: Colors.red),
-              ),
-            ),
-          );
-        },
-      ),
+                    return Card(
+                      margin: const EdgeInsets.all(8),
+                      child: ListTile(
+                        onTap: () => openGoogleMaps(lat, lng),
+                        leading: const Icon(
+                          Icons.recycling,
+                          color: Colors.green,
+                        ),
+                        title: Text(agency['name'] ?? loc.nameUnavailable),
+                        subtitle:
+                            Text(agency['vicinity'] ?? loc.addressUnavailable),
+                        trailing: agency['opening_hours']?['open_now'] == true
+                            ? const Text(
+                                'Open',
+                                style: TextStyle(color: Colors.green),
+                              )
+                            : const Text(
+                                'Closed',
+                                style: TextStyle(color: Colors.red),
+                              ),
+                      ),
+                    );
+                  },
+                ),
     );
   }
 }

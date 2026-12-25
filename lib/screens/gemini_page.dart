@@ -1,3 +1,4 @@
+import '../services/auto_translate_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -17,14 +18,15 @@ class GeminiPage extends StatefulWidget {
 }
 
 class _GeminiPageState extends State<GeminiPage> {
-  List<ChatMessage> messages = [];
+  // Keep late replies in the conversation that requested them.
+  final _threads = <String, List<ChatMessage>>{};
+  final _pending = <String>{};
   ChatUser currentUser = ChatUser(id: "0", firstName: "User");
   ChatUser geminiUser = ChatUser(id: "1", firstName: "Gemini");
 
   File? selectedImage;
-  bool _isSending = false;
   bool _imageLoading = false;
-  String _loadingText = "Uploading";
+  int _loadingDots = 0;
   Timer? _loadingTimer;
 
   late final String apiKey = dotenv.env['GEMINI_API_KEY']!;
@@ -64,23 +66,19 @@ class _GeminiPageState extends State<GeminiPage> {
 
     return Stack(
       children: [
-
         Positioned.fill(
           child: Image.asset(
             "assets/gemini_background.jpeg",
             fit: BoxFit.cover,
           ),
         ),
-
         Positioned.fill(
           child: Container(
             color: Colors.black.withOpacity(0.3),
           ),
         ),
-
         Column(
           children: [
-
             Container(
               padding: const EdgeInsets.all(12),
               alignment: Alignment.centerLeft,
@@ -93,7 +91,6 @@ class _GeminiPageState extends State<GeminiPage> {
                 ),
               ),
             ),
-
             SizedBox(
               height: 100,
               child: ListView.separated(
@@ -133,13 +130,10 @@ class _GeminiPageState extends State<GeminiPage> {
                 },
               ),
             ),
-
             const SizedBox(height: 8),
-
             if (selectedImage != null)
               Container(
-                margin:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 height: 160,
                 child: Stack(
                   children: [
@@ -147,20 +141,20 @@ class _GeminiPageState extends State<GeminiPage> {
                       borderRadius: BorderRadius.circular(14),
                       child: _imageLoading
                           ? Center(
-                        child: Text(
-                          "$_loadingText...",
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      )
+                              child: Text(
+                                "${loc.uploading}${'.' * _loadingDots}",
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            )
                           : Image.file(
-                        selectedImage!,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                      ),
+                              selectedImage!,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
                     ),
                     if (!_imageLoading)
                       Positioned(
@@ -168,7 +162,7 @@ class _GeminiPageState extends State<GeminiPage> {
                         right: 6,
                         child: GestureDetector(
                           onTap: () {
-                            if (!_isSending) {
+                            if (!_pending.contains(loc.localeName)) {
                               setState(() {
                                 selectedImage = null;
                               });
@@ -188,15 +182,19 @@ class _GeminiPageState extends State<GeminiPage> {
                   ],
                 ),
               ),
-
             Expanded(
               child: DashChat(
                 currentUser: currentUser,
-                messages: messages,
+                messages: _threads[loc.localeName] ?? const <ChatMessage>[],
                 onSend: (ChatMessage chatMessage) async {
                   await _sendMessage(chatMessage);
                 },
                 inputOptions: InputOptions(
+                  inputDecoration: InputDecoration(
+                      hintText: loc.chatHint,
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: const OutlineInputBorder()),
                   trailing: [
                     IconButton(
                       icon: const Icon(Icons.image, color: Colors.green),
@@ -207,7 +205,6 @@ class _GeminiPageState extends State<GeminiPage> {
                 messageOptions: MessageOptions(
                   messageTextBuilder:
                       (ChatMessage msg, ChatMessage? prev, ChatMessage? next) {
-
                     bool isUser = msg.user.id == currentUser.id;
 
                     return MarkdownBody(
@@ -230,58 +227,49 @@ class _GeminiPageState extends State<GeminiPage> {
   }
 
   Future<void> _pickImage() async {
-    final loc = AppLocalizations.of(context)!;
-
     final picker = ImagePicker();
-    final XFile? image =
-    await picker.pickImage(source: ImageSource.gallery);
+    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
 
-    if (image != null) {
+    if (mounted && image != null) {
       setState(() {
         selectedImage = File(image.path);
         _imageLoading = true;
-        _loadingText = loc.uploading;
+        _loadingDots = 0;
       });
 
       _loadingTimer?.cancel();
       _loadingTimer =
           Timer.periodic(const Duration(milliseconds: 500), (timer) {
-            setState(() {
-              if (_loadingText.endsWith("...")) {
-                _loadingText = loc.uploading;
-              } else {
-                _loadingText += ".";
-              }
-            });
-          });
+        setState(() {
+          _loadingDots = (_loadingDots + 1) % 4;
+        });
+      });
 
       try {
         await precacheImage(FileImage(selectedImage!), context);
       } catch (e) {
+        if (!mounted) return;
         setState(() {
           selectedImage = null;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("${loc.failedToLoadImage}: $e")),
+          SnackBar(
+              content: Text(AppLocalizations.of(context)!.failedToLoadImage)),
         );
       } finally {
         _loadingTimer?.cancel();
-        setState(() {
-          _imageLoading = false;
-        });
+        if (mounted)
+          setState(() {
+            _imageLoading = false;
+          });
       }
     }
   }
 
   Future<void> _sendMessage(ChatMessage chatMessage) async {
-    if (_isSending || _imageLoading) return;
-
     final loc = AppLocalizations.of(context)!;
-
-    setState(() {
-      _isSending = true;
-    });
-
+    if (_imageLoading || !_pending.add(loc.localeName)) return;
+    final messages = _threads.putIfAbsent(loc.localeName, () => []);
     File? imageToSend = selectedImage;
 
     setState(() {
@@ -297,12 +285,12 @@ class _GeminiPageState extends State<GeminiPage> {
       text: chatMessage.text,
       medias: imageToSend != null
           ? [
-        ChatMedia(
-          url: imageToSend.path,
-          fileName: "image.jpg",
-          type: MediaType.image,
-        )
-      ]
+              ChatMedia(
+                url: imageToSend.path,
+                fileName: "image.jpg",
+                type: MediaType.image,
+              )
+            ]
           : [],
     );
 
@@ -313,9 +301,7 @@ class _GeminiPageState extends State<GeminiPage> {
     ChatMessage botMessage = ChatMessage(
       user: geminiUser,
       createdAt: DateTime.now(),
-      text: imageToSend != null
-          ? loc.analyzingImage
-          : loc.thinking,
+      text: imageToSend != null ? loc.analyzingImage : loc.thinking,
     );
 
     setState(() {
@@ -324,73 +310,39 @@ class _GeminiPageState extends State<GeminiPage> {
 
     try {
       final response =
-      await _fetchGeminiResponse(chatMessage.text, imageToSend);
+          await _fetchGeminiResponse(chatMessage.text, imageToSend);
 
-      String reply = response ?? loc.noResponseReceived;
-
-      int botIndex = messages.indexOf(botMessage);
-
-      if (botIndex != -1) {
-        setState(() {
-          messages[botIndex] = ChatMessage(
-            user: geminiUser,
-            createdAt: botMessage.createdAt,
-            text: reply,
-          );
-        });
-      }
-    } catch (e) {
-      int botIndex = messages.indexOf(botMessage);
-      if (botIndex != -1) {
-        setState(() {
-          messages[botIndex] = ChatMessage(
-            user: geminiUser,
-            createdAt: botMessage.createdAt,
-            text: loc.errorFetchingResponse,
-          );
-        });
-      }
+      if (!mounted) return;
+      final reply = response != null && loc.matchesScript(response)
+          ? response
+          : loc.noResponseReceived;
+      setState(() => messages[messages.indexOf(botMessage)] = ChatMessage(
+          user: geminiUser, createdAt: botMessage.createdAt, text: reply));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => messages[messages.indexOf(botMessage)] = ChatMessage(
+          user: geminiUser,
+          createdAt: botMessage.createdAt,
+          text: loc.errorFetchingResponse));
     } finally {
-      setState(() {
-        _isSending = false;
-      });
+      _pending.remove(loc.localeName);
     }
   }
 
-  Future<String?> _fetchGeminiResponse(
-      String prompt, File? imageFile) async {
-
-    final langCode = Localizations.localeOf(context).languageCode;
-
-    String languageName;
-
-    switch (langCode) {
-      case 'hi': languageName = "Hindi"; break;
-      case 'mr': languageName = "Marathi"; break;
-      case 'ta': languageName = "Tamil"; break;
-      case 'te': languageName = "Telugu"; break;
-      case 'kn': languageName = "Kannada"; break;
-      case 'ml': languageName = "Malayalam"; break;
-      case 'gu': languageName = "Gujarati"; break;
-      case 'pa': languageName = "Punjabi"; break;
-      case 'bn': languageName = "Bengali"; break;
-      case 'or': languageName = "Odia"; break;
-      case 'as': languageName = "Assamese"; break;
-      case 'ur': languageName = "Urdu"; break;
-      case 'sa': languageName = "Sanskrit"; break;
-      default: languageName = "English";
-    }
-
-    final modifiedPrompt =
-        "Respond strictly in $languageName language.\n\n$prompt";
-
-    final uri = Uri.parse("$apiUrl?key=$apiKey");
+  Future<String?> _fetchGeminiResponse(String prompt, File? imageFile) async {
+    final loc = AppLocalizations.of(context)!;
+    final uri = Uri.parse(apiUrl);
 
     Map<String, dynamic> requestBody = {
+      "system_instruction": {
+        "parts": [
+          {"text": loc.responseInstruction}
+        ]
+      },
       "contents": [
         {
-          "parts": [
-            {"text": modifiedPrompt}
+          "parts": <Map<String, dynamic>>[
+            {"text": prompt}
           ]
         }
       ]
@@ -401,21 +353,23 @@ class _GeminiPageState extends State<GeminiPage> {
       final base64Image = base64Encode(bytes);
 
       requestBody["contents"][0]["parts"].add({
-        "inlineData": {
-          "mimeType": "image/jpeg",
-          "data": base64Image
-        }
+        "inlineData": {"mimeType": "image/jpeg", "data": base64Image}
       });
     }
 
-    final response = await http.post(
-      uri,
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode(requestBody),
-    );
+    final response = await http
+        .post(
+          uri,
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: jsonEncode(requestBody),
+        )
+        .timeout(const Duration(seconds: 45));
 
     if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
       return data["candidates"]?[0]["content"]["parts"]?[0]["text"];
     } else {
       return null;

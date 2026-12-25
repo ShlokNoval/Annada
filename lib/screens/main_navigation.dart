@@ -1,3 +1,4 @@
+import 'quick_tour.dart';
 import 'package:flutter/material.dart';
 import 'home_page.dart';
 import 'NearnessOfMarket.dart';
@@ -8,8 +9,7 @@ import 'auth_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'community_feed_page.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import '../main.dart';   // 🔥 Added for language change
-
+import '../main.dart'; // 🔥 Added for language change
 
 class MainNavigationPage extends StatefulWidget {
   const MainNavigationPage({super.key});
@@ -17,6 +17,7 @@ class MainNavigationPage extends StatefulWidget {
   @override
   State<MainNavigationPage> createState() => _MainNavigationPageState();
 }
+
 class DraggableFloatingButton extends StatefulWidget {
   const DraggableFloatingButton({super.key});
 
@@ -25,9 +26,7 @@ class DraggableFloatingButton extends StatefulWidget {
       _DraggableFloatingButtonState();
 }
 
-class _DraggableFloatingButtonState
-    extends State<DraggableFloatingButton> {
-
+class _DraggableFloatingButtonState extends State<DraggableFloatingButton> {
   double top = 500;
   double left = 300;
 
@@ -82,6 +81,7 @@ class _DraggableFloatingButtonState
     );
   }
 }
+
 class _MainNavigationPageState extends State<MainNavigationPage> {
   int _selectedIndex = 0;
   String _userName = "";
@@ -95,8 +95,9 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
   Future<void> _loadUserData() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
-      _userName = prefs.getString('userName') ?? "User";
+      _userName = prefs.getString('userName') ?? '';
       _profilePhoto = prefs.getString('profilePhoto') ?? "";
     });
   }
@@ -162,9 +163,9 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   Widget _buildDrawer() {
     return Drawer(
       width: MediaQuery.of(context).size.width * 0.75,
-      child: Column(
+      child: ListView(
+        padding: EdgeInsets.zero,
         children: [
-
           // 🔥 Custom Header
           Container(
             height: 190,
@@ -192,12 +193,14 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
                         : null,
                     child: _profilePhoto.isEmpty
                         ? const Icon(Icons.person,
-                        size: 30, color: Colors.green)
+                            size: 30, color: Colors.green)
                         : null,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    _userName,
+                    _userName.isEmpty || _userName == 'User'
+                        ? AppLocalizations.of(context)!.farmer
+                        : _userName,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -209,24 +212,24 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             ),
           ),
 
+          _drawerItem('assets/home.png', AppLocalizations.of(context)!.home, 0),
           _drawerItem(
-              'assets/home.png',
-              AppLocalizations.of(context)!.home,
-              0),
+              'assets/market.png', AppLocalizations.of(context)!.market, 1),
+          _drawerItem('assets/community.png',
+              AppLocalizations.of(context)!.community, 2),
           _drawerItem(
-              'assets/market.png',
-              AppLocalizations.of(context)!.market,
-              1),
-          _drawerItem(
-              'assets/community.png',
-              AppLocalizations.of(context)!.community,
-              2),
-          _drawerItem(
-              'assets/profile.png',
-              AppLocalizations.of(context)!.profile,
-              3),
+              'assets/profile.png', AppLocalizations.of(context)!.profile, 3),
 
-          // 🔥 Language Option Added Here
+          ListTile(
+              leading: const Icon(Icons.explore_outlined, color: Colors.green),
+              title: Text(AppLocalizations.of(context)!.quickTour),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const QuickTour(replay: true)));
+              }),
           ListTile(
             leading: const Icon(Icons.language, color: Colors.green),
             title: Text(AppLocalizations.of(context)!.selectLanguage),
@@ -236,7 +239,6 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             },
           ),
 
-          const Spacer(),
           const Divider(),
 
           Padding(
@@ -256,7 +258,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (_) => const LoginPage()),
-                      (route) => false,
+                  (route) => false,
                 );
               },
             ),
@@ -287,7 +289,6 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       drawer: _buildDrawer(),
-
       appBar: AppBar(
         backgroundColor: Colors.green.shade700,
         centerTitle: true,
@@ -309,14 +310,12 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
           ),
         ],
       ),
-
       body: Stack(
         children: [
           _pages[_selectedIndex],
           DraggableFloatingButton(),
         ],
       ),
-
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         selectedItemColor: Colors.green.shade700,
@@ -339,11 +338,8 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
           BottomNavigationBarItem(
             icon: Image.asset('assets/profile.png', width: 24),
             label: AppLocalizations.of(context)!.profile,
-
           ),
-
         ],
-
       ),
     );
   }

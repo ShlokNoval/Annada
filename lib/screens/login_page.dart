@@ -3,7 +3,6 @@ import 'auth_service.dart';
 import 'register_page.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
-
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -26,7 +25,7 @@ class _LoginPageState extends State<LoginPage> {
         passwordController.text.trim(),
       );
     } catch (e) {
-      _showError(e.toString());
+      if (mounted) _showError(AppLocalizations.of(context)!.loginFailure);
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -37,15 +36,14 @@ class _LoginPageState extends State<LoginPage> {
     try {
       await _authService.signInWithGoogle();
     } catch (e) {
-      _showError(e.toString());
+      if (mounted) _showError(AppLocalizations.of(context)!.loginFailure);
     } finally {
       if (mounted) setState(() => loading = false);
     }
   }
 
   void _showError(String msg) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
@@ -53,14 +51,13 @@ class _LoginPageState extends State<LoginPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5DC),
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Image.asset('assets/Annadalogocrop.png', height: 140),
               const SizedBox(height: 25),
-
               TextField(
                 controller: emailController,
                 decoration: InputDecoration(
@@ -68,7 +65,6 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               const SizedBox(height: 10),
-
               TextField(
                 controller: passwordController,
                 obscureText: true,
@@ -77,7 +73,6 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
               const SizedBox(height: 20),
-
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -85,10 +80,8 @@ class _LoginPageState extends State<LoginPage> {
                   child: Text(AppLocalizations.of(context)!.login),
                 ),
               ),
-
               const SizedBox(height: 10),
               Text(AppLocalizations.of(context)!.or),
-
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -96,9 +89,7 @@ class _LoginPageState extends State<LoginPage> {
                   child: Text(AppLocalizations.of(context)!.signInWithGoogle),
                 ),
               ),
-
               const SizedBox(height: 20),
-
               TextButton(
                 onPressed: () {
                   Navigator.push(

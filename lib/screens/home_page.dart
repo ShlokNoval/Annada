@@ -1,21 +1,20 @@
+import 'news_stamp.dart';
+import '../services/auto_translate_service.dart';
+import 'mandi_prices_page.dart';
 import 'package:annadaauth1/screens/tutorial.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../screens/weather_service.dart';
-import '../screens/gemini_page.dart';
-import '../screens/Fertilizer_calculator.dart';
+import '../screens/Fertilizer_Calculator.dart';
 import '../screens/profile_page.dart';
 import '../screens/yojna_page.dart';
 import '../screens/notification_service.dart';
 import '../screens/image_detection.dart';
-import '../screens/nearnessofmarket.dart';
 import '../screens/news_service.dart';
 import 'dart:async';
 import '../services/firestore_service.dart';
-import 'auth_service.dart';
-import 'login_page.dart';
 import 'todo_page.dart';
 
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
@@ -52,43 +51,70 @@ class _HomePageState extends State<HomePage>
       name: "Potato",
       imageUrl: "assets/images/potato.png",
       description:
-      "A starchy root vegetable that is a staple food around the world.",
+          "A starchy root vegetable that is a staple food around the world.",
     ),
     CircleData(
       name: "Wheat",
       imageUrl: "assets/images/wheat.png",
       description:
-      "A cereal grain used to make flour for bread, pasta, and pastries.",
+          "A cereal grain used to make flour for bread, pasta, and pastries.",
     ),
     CircleData(
       name: "Mango",
       imageUrl: "assets/images/mango.png",
       description:
-      "A sweet tropical fruit known as the 'king of fruits' in India.",
+          "A sweet tropical fruit known as the 'king of fruits' in India.",
     ),
     CircleData(
       name: "Rice",
       imageUrl: "assets/images/rice.png",
       description:
-      "A cereal grain that is a staple food for over half of the world’s population.",
+          "A cereal grain that is a staple food for over half of the world’s population.",
     ),
     CircleData(
       name: "Cabbage",
       imageUrl: "assets/images/cabbage.png",
-      description: "A leafy green vegetable used in salads, soups, and pickles.",
+      description:
+          "A leafy green vegetable used in salads, soups, and pickles.",
     ),
     CircleData(
       name: "Cauliflower",
       imageUrl: "assets/images/Cauliflower.png",
       description:
-      "A white flowering vegetable rich in vitamins and used in various dishes.",
+          "A white flowering vegetable rich in vitamins and used in various dishes.",
     ),
     CircleData(
       name: "Grapes",
       imageUrl: "assets/images/grapes.png",
       description:
-      "Small sweet or sour berries often eaten fresh or used to make wine.",
+          "Small sweet or sour berries often eaten fresh or used to make wine.",
     ),
+    for (final crop in [
+      'Onion',
+      'Cotton',
+      'Sugarcane',
+      'Maize',
+      'Soyabean',
+      'Groundnut',
+      'Turmeric',
+      'Carrot',
+      'Banana',
+      'Apple',
+      'Green Chilli',
+      'Brinjal',
+      'Garlic',
+      'Ginger(Green)',
+      'Papaya',
+      'Spinach',
+      'Orange',
+      'Guava',
+      'Lemon',
+      'Pumpkin'
+    ])
+      CircleData(
+          name: crop,
+          imageUrl: crop == 'Brinjal' ? 'assets/images/eggplant.png' : '',
+          description: null),
   ];
 
   final FirestoreService _firestoreService = FirestoreService();
@@ -96,8 +122,6 @@ class _HomePageState extends State<HomePage>
   late Future<List<Map<String, dynamic>>> newsFuture;
 
   String _userName = "";
-  String _phoneNumber = "";
-  String? _profilePhoto;
   bool _showWelcome = false;
   bool _showWeatherUpdated = false;
   bool _showNewsUpdated = false;
@@ -113,30 +137,43 @@ class _HomePageState extends State<HomePage>
   bool _voiceReady = false;
   bool _isSpeaking = false;
 
-  String _voiceStatus = 'Voice assistant initializing...';
-  String _lastHeard = 'Say "Hey Annada" followed by your command.';
-
-  // New helper to prevent overlapping listen calls
   bool _isProcessingCommand = false;
+  String? _language;
+  AppLocalizations get loc => AppLocalizations.of(context)!;
 
   @override
   void initState() {
     super.initState();
-
-    weatherFuture = Future.value({
-      "location": "Loading...",
-      "temp": "--",
-      "desc": "Fetching weather..."
-    });
-
-    newsFuture = _getNews();
-
-    _initLocationAndWeather();
     _loadProfileData();
     _startNewsAutoSlide();
+  }
 
-    // ─── Start improved Annada Voice Control ─────────────────────────────────
-    _initVoiceAssistant();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_language == loc.localeName) return;
+    final firstLoad = _language == null;
+    _language = loc.localeName;
+    weatherFuture = _getWeather();
+    newsFuture = _getNews();
+    if (firstLoad) {
+      _initVoiceAssistant();
+    } else {
+      _changeVoiceLanguage();
+    }
+  }
+
+  Future<void> _changeVoiceLanguage() async {
+    if (!_voiceReady) return;
+    try {
+      await _speechToText.stop();
+      await _flutterTts.stop();
+      if (!mounted) return;
+      await _initTts();
+      if (mounted && _isListening) await _startListening();
+    } catch (_) {
+      if (mounted) setState(() => _isListening = false);
+    }
   }
 
   // ─── IMPROVED VOICE INITIALIZATION ────────────────────────────────────────
@@ -150,7 +187,6 @@ class _HomePageState extends State<HomePage>
       setState(() {
         _voiceReady = true;
         _isListening = true;
-        _voiceStatus = 'Listening for "Hey Annada"...';
       });
 
       await _startListening();
@@ -159,7 +195,6 @@ class _HomePageState extends State<HomePage>
       setState(() {
         _voiceReady = false;
         _isListening = false;
-        _voiceStatus = 'Voice unavailable: $e';
       });
     }
   }
@@ -170,28 +205,9 @@ class _HomePageState extends State<HomePage>
       throw Exception('Microphone permission denied');
     }
 
+    if (!mounted) return;
     final available = await _speechToText.initialize(
-      onError: (error) {
-        debugPrint("Speech error: ${error.errorMsg}");
-        // Only update UI for real errors, ignore busy state
-        if (error.errorMsg != 'error_busy' && mounted) {
-          setState(() => _voiceStatus = 'Speech error: ${error.errorMsg}');
-        }
-      },
-      onStatus: (status) {
-        debugPrint("Speech status: $status");
-        if (!mounted) return;
-
-        setState(() {
-          if (status == 'listening') {
-            _voiceStatus = 'Listening...';
-          } else if (status == 'done' || status == 'notListening') {
-            _voiceStatus = _isListening
-                ? 'Listening for "Hey Annada"...'
-                : 'Voice assistant paused';
-          }
-        });
-      },
+      onError: (error) => debugPrint('Speech error: ${error.errorMsg}'),
     );
 
     if (!available) {
@@ -201,7 +217,7 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _initTts() async {
     await _flutterTts.awaitSpeakCompletion(true);
-    await _flutterTts.setLanguage("en-IN");
+    await _flutterTts.setLanguage('$_language-IN');
     await _flutterTts.setPitch(1.0);
     await _flutterTts.setSpeechRate(0.55);
   }
@@ -213,8 +229,6 @@ class _HomePageState extends State<HomePage>
       if (mounted) {
         setState(() {
           _isListening = true;
-          _voiceStatus = 'Listening for "Hey Annada"...';
-          _lastHeard = 'Say "Hey Annada" followed by your command.';
         });
       }
       await _startListening();
@@ -222,11 +236,8 @@ class _HomePageState extends State<HomePage>
   }
 
   Future<void> _stopListening() async {
-    _isListening = false;
+    if (mounted) setState(() => _isListening = false);
     await _speechToText.stop();
-    if (mounted) {
-      setState(() => _voiceStatus = 'Voice assistant paused');
-    }
   }
 
   // ─── IMPROVED: Much more reliable listening ───────────────────────────────
@@ -238,17 +249,16 @@ class _HomePageState extends State<HomePage>
     // Prevent multiple simultaneous listeners
     if (_speechToText.isListening) return;
 
+    final listeningLanguage = _language;
     await _speechToText.listen(
       onResult: (SpeechRecognitionResult result) async {
-        if (!mounted || _isSpeaking || _isProcessingCommand) return;
+        if (!mounted ||
+            _language != listeningLanguage ||
+            _isSpeaking ||
+            _isProcessingCommand) return;
 
         final heard = result.recognizedWords.trim();
         if (heard.isEmpty) return;
-
-        setState(() {
-          _lastHeard = heard;
-          _voiceStatus = result.finalResult ? 'Heard: $heard' : 'Listening...';
-        });
 
         // Process ONLY when user finishes speaking (finalResult)
         if (result.finalResult && heard.isNotEmpty) {
@@ -266,19 +276,20 @@ class _HomePageState extends State<HomePage>
           }
         }
       },
-      localeId: 'en-IN',
-      partialResults: true,
-      cancelOnError: false,
-      listenMode: ListenMode.dictation,
-      listenFor: const Duration(seconds: 20),   // Much longer window
-      pauseFor: const Duration(seconds: 3),     // Better pause detection
+      localeId: '$_language-IN',
+      listenOptions: SpeechListenOptions(
+          partialResults: true,
+          cancelOnError: false,
+          listenMode: ListenMode.dictation),
+      listenFor: const Duration(seconds: 20), // Much longer window
+      pauseFor: const Duration(seconds: 3), // Better pause detection
     );
   }
 
   String _normalizeVoiceText(String input) {
     return input
         .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+        .replaceAll(RegExp(r'[^\p{L}\p{M}\p{N}\s]', unicode: true), ' ')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }
@@ -288,7 +299,9 @@ class _HomePageState extends State<HomePage>
     if (command.isEmpty) return;
 
     // More flexible wake word detection
-    final hasWakeWord = command.contains('hey annada') ||
+    final name = _normalizeVoiceText(loc.appTitle);
+    final hasWakeWord = (name.isNotEmpty && command.contains(name)) ||
+        command.contains('hey annada') ||
         command.contains('annada') ||
         command.contains('hey anna') ||
         command.contains('anna') ||
@@ -300,10 +313,11 @@ class _HomePageState extends State<HomePage>
         .replaceAll('hey anna', '')
         .replaceAll('anna', '')
         .replaceAll('hey anada', '')
+        .replaceAll(name, '')
         .trim();
 
     if (hasWakeWord && extracted.isEmpty) {
-      await _speak("Yes, I'm listening. What can I do for you?");
+      await _speak(loc.voiceYes);
       return;
     }
 
@@ -319,53 +333,61 @@ class _HomePageState extends State<HomePage>
   Future<void> _handleCommand(String command) async {
     final normalized = _normalizeVoiceText(command);
 
-    if (normalized.contains('fertilizer') || normalized.contains('calculator')) {
-      await _speak("Opening Fertilizer Calculator");
-      if (!mounted) return;
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const FertilizerCalculatorPage()));
-    } else if (normalized.contains('yield') || normalized.contains('predictor')) {
-      await _speak("Opening Yield Predictor");
-      if (!mounted) return;
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const YieldMapScreen()));
-    } else if ((normalized.contains('crop') && normalized.contains('detect')) || normalized.contains('camera')) {
-      await _speak("Opening Crop Detection");
-      if (!mounted) return;
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const ImageDetectionPage()));
-    } else if (normalized.contains('tutorial') || normalized.contains('tutorials')) {
-      await _speak("Opening Tutorials");
-      if (!mounted) return;
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const TutorialPage()));
-    } else if (normalized.contains('yojna') || normalized.contains('yojana') || normalized.contains('scheme')) {
-      await _speak("Opening Yojna");
-      if (!mounted) return;
-      Navigator.push(context, MaterialPageRoute(builder: (_) => YojnaPage()));
-    } else if (normalized.contains('todo') || normalized.contains('to do') || normalized.contains('task')) {
-      await _speak("Opening To-Do List");
-      if (!mounted) return;
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const TodoPage()));
-    } else if (normalized.contains('profile')) {
-      await _speak("Opening Profile");
-      if (!mounted) return;
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfilePage()));
-    } else if (normalized.contains('weather')) {
-      await _speak("Showing weather forecast");
-      _showForecast();
-    } else if (normalized.contains('news')) {
-      await _speak("Refreshing news");
-      await _refreshNews();
-    } else if (normalized.contains('back') || normalized.contains('previous')) {
-      if (Navigator.canPop(context)) {
-        await _speak("Going back");
-        if (!mounted) return;
-        Navigator.pop(context);
-      } else {
-        await _speak("You are already on home");
-      }
-    } else if (normalized.contains('stop') || normalized.contains('pause')) {
+    bool matches(String label, List<String> aliases) {
+      final phrase = _normalizeVoiceText(label);
+      return (phrase.isNotEmpty && normalized.contains(phrase)) ||
+          aliases.any(normalized.contains);
+    }
+
+    final pages = <(String, List<String>, WidgetBuilder)>[
+      (
+        loc.fertilizerCalculator,
+        ['fertilizer', 'calculator'],
+        (_) => const FertilizerCalculatorPage()
+      ),
+      (
+        loc.rainComparison,
+        ['yield', 'predictor', 'rainfall', loc.rainfallLabel],
+        (_) => const YieldMapScreen()
+      ),
+      (
+        loc.cropDetection,
+        ['crop detection', 'detect crop', 'camera'],
+        (_) => const ImageDetectionPage()
+      ),
+      (loc.tutorials, ['tutorial'], (_) => const TutorialPage()),
+      (loc.yojna, ['yojna', 'yojana', 'scheme'], (_) => const YojnaPage()),
+      (loc.toDoList, ['todo', 'to do', 'task'], (_) => const TodoPage()),
+      (loc.profile, ['profile'], (_) => const ProfilePage()),
+      (
+        loc.market,
+        ['mandi', 'market', loc.compareMarkets],
+        (_) => const MandiPricesPage()
+      ),
+    ];
+    for (final (label, aliases, page) in pages) {
+      if (!matches(label, aliases)) continue;
+      await _speak(label);
+      if (mounted) Navigator.push(context, MaterialPageRoute(builder: page));
+      return;
+    }
+    if (!mounted) return;
+    if (matches(loc.weather, ['weather'])) {
+      await _speak(loc.forecastTitle);
+      if (mounted) await _showForecast();
+    } else if (matches(loc.latestNews, ['news', loc.voiceNews])) {
+      await _speak(loc.voiceNews);
+      if (mounted) await _refreshNews();
+    } else if (matches(loc.voiceBack, ['back', 'previous'])) {
+      final canPop = Navigator.canPop(context);
+      await _speak(canPop ? loc.voiceBack : loc.voiceHome);
+      if (canPop && mounted) Navigator.pop(context);
+    } else if (matches(loc.voiceStop, ['stop', 'pause'])) {
+      final response = loc.voicePaused;
       await _stopListening();
-      await _flutterTts.speak("Voice assistant paused");
+      await _flutterTts.speak(response);
     } else {
-      await _speak("Sorry, I did not understand that. Please try again.");
+      await _speak(loc.voiceRetry);
     }
   }
 
@@ -390,61 +412,54 @@ class _HomePageState extends State<HomePage>
     }
   }
 
-  // ─── ALL OTHER METHODS BELOW ARE 100% UNCHANGED ─────────────────────────────
-  Future<void> _initLocationAndWeather() async {
-    final weatherService = WeatherService();
-    final hasPermission = await weatherService.ensureLocationPermission();
-
-    setState(() {
-      weatherFuture = hasPermission
-          ? _getWeather()
-          : Future.value({
-        "location": AppLocalizations.of(context)!.permissionRequired,
-        "temp": "❌",
-        "desc": AppLocalizations.of(context)!.enableLocationWeather,
-      });
-    });
-  }
-
-  Future<List<Map<String, dynamic>>> _getNews() async {
-    final newsService = NewsService();
-    return await newsService.fetchFarmingNews();
-  }
+  Future<List<Map<String, dynamic>>> _getNews() =>
+      NewsService().fetchFarmingNews(loc);
 
   Future<Map<String, dynamic>> _getWeather() async {
-    final weatherService = WeatherService();
-    try {
-      final lang = Localizations.localeOf(context).languageCode;
-      final weatherData = await weatherService.fetchWeather(lang);
-
-      if (weatherData.containsKey("main")) {
-        double temp = double.tryParse(weatherData['main']['temp'].toString()) ?? 0;
-
-        if (temp > 35) {
-          NotificationService.showWeatherAlert(
-            "☀️ High Temperature Alert!",
-            "It's too hot today: ${temp.toStringAsFixed(1)}°C. Stay hydrated!",
-          );
-        } else if (temp < 10) {
-          NotificationService.showWeatherAlert(
-            "❄️ Low Temperature Alert!",
-            "It's very cold: ${temp.toStringAsFixed(1)}°C. Stay warm!",
-          );
-        }
-      }
-
+    final language = loc;
+    final service = WeatherService();
+    final weather = await service.fetchWeather(language.localeName);
+    if (!mounted || language.localeName != _language) return {};
+    if (weather['error'] == 'permission')
       return {
-        "temp": "${weatherData['main']['temp']}°C",
-        "desc": weatherData['weather'][0]['description'].toString(),
-        "location": weatherData['name'].toString(),
+        'temp': '—',
+        'desc': language.enableLocationWeather,
+        'location': language.permissionRequired
       };
-    } catch (e) {
+    final temp = weather['main']?['temp'];
+    final conditions = weather['weather'];
+    if (temp is! num || conditions is! List || conditions.isEmpty) {
       return {
-        "temp": "❌",
-        "desc": AppLocalizations.of(context)!.weatherError,
-        "location": AppLocalizations.of(context)!.locationUnavailable,
+        'temp': '—',
+        'desc': language.weatherError,
+        'location': language.locationUnavailable
       };
     }
+    if (temp > 35 || temp < 10) {
+      NotificationService.showWeatherAlert(
+          language,
+          temp > 35 ? language.hotTitle : language.coldTitle,
+          '${temp.toStringAsFixed(1)}°C · ${temp > 35 ? language.hotBody : language.coldBody}');
+    }
+    final code = (conditions.first['id'] as int?) ?? 0;
+    final description = switch (code) {
+      800 => language.weatherClear,
+      >= 801 && <= 804 => language.weatherCloud,
+      >= 200 && < 300 => language.weatherStorm,
+      >= 300 && < 400 => language.weatherDrizzle,
+      500 => language.lightRain,
+      501 => language.moderateRain,
+      >= 502 && <= 504 => language.heavyRain,
+      >= 500 && < 600 => language.rainfallLabel,
+      >= 600 && < 700 => language.weatherSnow,
+      >= 700 && < 800 => language.weatherFog,
+      _ => language.weather,
+    };
+    return {
+      'temp': '$temp°C',
+      'desc': description,
+      'location': weather['name'] ?? language.locationUnavailable
+    };
   }
 
   Timer? _newsTimer;
@@ -457,7 +472,8 @@ class _HomePageState extends State<HomePage>
         return;
       }
       newsFuture.then((articles) {
-        if (!mounted || articles.isEmpty) return;
+        if (!mounted || articles.isEmpty || !_newsPageController.hasClients)
+          return;
         setState(() {
           _currentNewsIndex = (_currentNewsIndex + 1) % articles.length;
         });
@@ -481,10 +497,9 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _loadProfileData() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       _userName = prefs.getString('userName') ?? "";
-      _phoneNumber = prefs.getString('phoneNumber') ?? "";
-      _profilePhoto = prefs.getString('profilePhoto');
       _showWelcome = _userName.isNotEmpty;
     });
   }
@@ -505,15 +520,16 @@ class _HomePageState extends State<HomePage>
   Future<void> _refreshWeather() async {
     final weatherService = WeatherService();
     final hasPermission = await weatherService.ensureLocationPermission();
+    if (!mounted) return;
 
     setState(() {
       weatherFuture = hasPermission
           ? _getWeather()
           : Future.value({
-        "location": AppLocalizations.of(context)!.permissionRequired,
-        "temp": "❌",
-        "desc": AppLocalizations.of(context)!.enableLocationWeather,
-      });
+              "location": AppLocalizations.of(context)!.permissionRequired,
+              "temp": "❌",
+              "desc": AppLocalizations.of(context)!.enableLocationWeather,
+            });
       _showWeatherUpdated = true;
     });
 
@@ -532,13 +548,13 @@ class _HomePageState extends State<HomePage>
 
   Future<void> _showForecast() async {
     final lang = Localizations.localeOf(context).languageCode;
-
+    final forecast = WeatherService().fetchDailyForecast(lang);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _ForecastSheet(
-        forecastFuture: WeatherService().fetchDailyForecast(lang),
+        forecastFuture: forecast,
       ),
     );
   }
@@ -551,14 +567,15 @@ class _HomePageState extends State<HomePage>
         _isListening ? Icons.mic : Icons.mic_off,
         color: Colors.white,
       ),
-      tooltip: 'Hey Annada Voice Control',
+      tooltip: loc.voiceControl,
     );
   }
 
   Widget _buildDraggableVoiceButton() {
     final media = MediaQuery.of(context);
     final maxX = media.size.width - 56 - 16;
-    final maxY = media.size.height - media.padding.top - media.padding.bottom - 56 - 16;
+    final maxY =
+        media.size.height - media.padding.top - media.padding.bottom - 56 - 16;
 
     return Positioned(
       left: fabX,
@@ -576,12 +593,10 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  // ─── BUILD METHOD (100% UNCHANGED EXCEPT DRAGGABLE GEMINI/VOICE BUTTON) ───────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.green.shade50,
-
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -598,7 +613,8 @@ class _HomePageState extends State<HomePage>
                       direction: DismissDirection.up,
                       onDismissed: (_) => _dismissWelcome(),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 14),
                         margin: const EdgeInsets.only(bottom: 14),
                         decoration: BoxDecoration(
                           color: Colors.green.shade600,
@@ -620,7 +636,8 @@ class _HomePageState extends State<HomePage>
                             ),
                             GestureDetector(
                               onTap: _dismissWelcome,
-                              child: const Icon(Icons.close, color: Colors.white),
+                              child:
+                                  const Icon(Icons.close, color: Colors.white),
                             ),
                           ],
                         ),
@@ -636,18 +653,20 @@ class _HomePageState extends State<HomePage>
                         return const Center(child: CircularProgressIndicator());
                       }
                       List<String> cropNames = snapshot.data!;
-                      List<CircleData> selectedCircles = availableCircles.where((circle) {
+                      List<CircleData> selectedCircles =
+                          availableCircles.where((circle) {
                         return cropNames.contains(circle.name);
                       }).toList();
 
                       return SizedBox(
-                        height: 85,
+                        height: 102,
                         child: ListView(
                           scrollDirection: Axis.horizontal,
                           children: [
                             ...selectedCircles.map((circle) {
                               return Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
                                 child: Stack(
                                   clipBehavior: Clip.none,
                                   children: [
@@ -655,23 +674,45 @@ class _HomePageState extends State<HomePage>
                                       onTap: () {
                                         Navigator.push(
                                           context,
-                                          MaterialPageRoute(builder: (_) => DataScreen(circle: circle)),
+                                          MaterialPageRoute(
+                                              builder: (_) =>
+                                                  DataScreen(circle: circle)),
                                         );
                                       },
-                                      child: CircleAvatar(
-                                        radius: 30,
-                                        backgroundImage: AssetImage(circle.imageUrl),
-                                      ),
+                                      child: SizedBox(
+                                          width: 76,
+                                          child: Column(children: [
+                                            CircleAvatar(
+                                                radius: 27,
+                                                backgroundImage:
+                                                    circle.imageUrl.isEmpty
+                                                        ? null
+                                                        : AssetImage(
+                                                            circle.imageUrl),
+                                                child: circle.imageUrl.isEmpty
+                                                    ? const Icon(Icons.grass)
+                                                    : null),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                                loc.cropNames[circle.name] ??
+                                                    circle.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis)
+                                          ])),
                                     ),
                                     Positioned(
                                       top: -5,
                                       right: -5,
                                       child: GestureDetector(
-                                        onTap: () => _firestoreService.removeCrop(circle.name),
+                                        onTap: () => _firestoreService
+                                            .removeCrop(circle.name),
                                         child: Container(
-                                          decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                                          decoration: const BoxDecoration(
+                                              color: Colors.red,
+                                              shape: BoxShape.circle),
                                           padding: const EdgeInsets.all(4),
-                                          child: const Icon(Icons.close, size: 14, color: Colors.white),
+                                          child: const Icon(Icons.close,
+                                              size: 14, color: Colors.white),
                                         ),
                                       ),
                                     ),
@@ -680,7 +721,8 @@ class _HomePageState extends State<HomePage>
                               );
                             }),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
                               child: Stack(
                                 clipBehavior: Clip.none,
                                 children: [
@@ -689,14 +731,17 @@ class _HomePageState extends State<HomePage>
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (_) => SelectCircleScreen(availableCircles: availableCircles),
+                                          builder: (_) => SelectCircleScreen(
+                                              availableCircles:
+                                                  availableCircles),
                                         ),
                                       );
                                     },
                                     child: const CircleAvatar(
                                       radius: 30,
                                       backgroundColor: Colors.green,
-                                      child: Icon(Icons.add, color: Colors.white),
+                                      child:
+                                          Icon(Icons.add, color: Colors.white),
                                     ),
                                   ),
                                 ],
@@ -713,7 +758,9 @@ class _HomePageState extends State<HomePage>
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return _buildNewsLoading();
-                      } else if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
+                      } else if (snapshot.hasError ||
+                          !snapshot.hasData ||
+                          snapshot.data!.isEmpty) {
                         return const SizedBox.shrink();
                       } else {
                         return _buildNewsCarousel(snapshot.data!);
@@ -728,18 +775,21 @@ class _HomePageState extends State<HomePage>
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return GestureDetector(
                           onTap: _showForecast,
-                          child: _buildWeatherBox("Fetching location...", "Loading...", "Please wait..."),
+                          child: _buildWeatherBox(loc.fetchLocation,
+                              loc.plotLoading, loc.waitWeather),
                         );
                       } else if (snapshot.hasError) {
                         return GestureDetector(
                           onTap: _showForecast,
-                          child: _buildWeatherBox("Error", "❌", "Could not load weather"),
+                          child: _buildWeatherBox(
+                              loc.locationUnavailable, "❌", loc.weatherError),
                         );
                       } else {
                         var data = snapshot.data ?? {};
                         return GestureDetector(
                           onTap: _showForecast,
-                          child: _buildWeatherBox(data["location"], data["temp"], data["desc"]),
+                          child: _buildWeatherBox(
+                              data["location"], data["temp"], data["desc"]),
                         );
                       }
                     },
@@ -769,7 +819,7 @@ class _HomePageState extends State<HomePage>
                         crossAxisCount: 2,
                         crossAxisSpacing: 18,
                         mainAxisSpacing: 18,
-                        childAspectRatio: 1,
+                        childAspectRatio: 0.95,
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         children: [
@@ -778,7 +828,9 @@ class _HomePageState extends State<HomePage>
                             FontAwesomeIcons.seedling,
                             onTap: () => Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const FertilizerCalculatorPage()),
+                              MaterialPageRoute(
+                                  builder: (_) =>
+                                      const FertilizerCalculatorPage()),
                             ),
                           ),
                           _buildFeatureBox(
@@ -786,7 +838,8 @@ class _HomePageState extends State<HomePage>
                             FontAwesomeIcons.camera,
                             onTap: () => Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const ImageDetectionPage()),
+                              MaterialPageRoute(
+                                  builder: (_) => const ImageDetectionPage()),
                             ),
                           ),
                           _buildFeatureBox(
@@ -794,7 +847,8 @@ class _HomePageState extends State<HomePage>
                             FontAwesomeIcons.bookOpen,
                             onTap: () => Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const TutorialPage()),
+                              MaterialPageRoute(
+                                  builder: (_) => const TutorialPage()),
                             ),
                           ),
                           _buildFeatureBox(
@@ -807,23 +861,21 @@ class _HomePageState extends State<HomePage>
                           ),
                         ],
                       ),
-
                       const SizedBox(height: 18),
-
                       SizedBox(
                         width: double.infinity,
+                        height: 140,
                         child: _buildFeatureBox(
-                          AppLocalizations.of(context)!.yieldPredictor,
+                          loc.rainComparison,
                           FontAwesomeIcons.chartLine,
                           onTap: () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const YieldMapScreen()),
+                            MaterialPageRoute(
+                                builder: (_) => const YieldMapScreen()),
                           ),
                         ),
                       ),
-
                       const SizedBox(height: 24),
-
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -835,7 +887,8 @@ class _HomePageState extends State<HomePage>
                             ),
                             elevation: 6,
                           ),
-                          icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+                          icon: const Icon(Icons.check_circle_outline,
+                              color: Colors.white),
                           label: Text(
                             AppLocalizations.of(context)!.toDoList,
                             style: const TextStyle(
@@ -850,7 +903,6 @@ class _HomePageState extends State<HomePage>
                           ),
                         ),
                       ),
-
                       const SizedBox(height: 40),
                     ],
                   ),
@@ -858,22 +910,29 @@ class _HomePageState extends State<HomePage>
               ),
             ),
           ),
-
           _buildDraggableVoiceButton(),
         ],
       ),
     );
   }
 
-  // ─── ALL HELPER WIDGETS BELOW ARE 100% UNCHANGED ─────────────────────────
-  Widget _buildWeatherBox(String location, String temperature, String description) {
+  Widget _buildWeatherBox(
+      String location, String temperature, String description) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [Colors.green.shade600, Colors.green.shade900], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        gradient: LinearGradient(
+            colors: [Colors.green.shade600, Colors.green.shade900],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.green.shade900.withValues(alpha: 0.5), blurRadius: 8, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+              color: Colors.green.shade900.withValues(alpha: 0.5),
+              blurRadius: 8,
+              offset: const Offset(0, 4))
+        ],
       ),
       child: Column(
         children: [
@@ -885,23 +944,41 @@ class _HomePageState extends State<HomePage>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(location, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-                    Text(temperature, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white)),
-                    Text(description, style: const TextStyle(fontSize: 14, color: Colors.white70, fontStyle: FontStyle.italic)),
+                    Text(location,
+                        style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white)),
+                    Text(temperature,
+                        style: const TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white)),
+                    Text(description,
+                        style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.white70,
+                            fontStyle: FontStyle.italic)),
                   ],
                 ),
               ),
               Column(
                 children: [
                   Container(
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), shape: BoxShape.circle),
-                    child: IconButton(icon: const Icon(Icons.refresh, color: Colors.white, size: 20), onPressed: _refreshWeather),
+                    decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        shape: BoxShape.circle),
+                    child: IconButton(
+                        icon: const Icon(Icons.refresh,
+                            color: Colors.white, size: 20),
+                        onPressed: _refreshWeather),
                   ),
                   const SizedBox(height: 4),
                   AnimatedOpacity(
                     opacity: _showWeatherUpdated ? 1.0 : 0.0,
                     duration: const Duration(milliseconds: 400),
-                    child: Text(AppLocalizations.of(context)!.updated, style: TextStyle(color: Colors.white70, fontSize: 11)),
+                    child: Text(AppLocalizations.of(context)!.updated,
+                        style: TextStyle(color: Colors.white70, fontSize: 11)),
                   ),
                 ],
               ),
@@ -913,7 +990,8 @@ class _HomePageState extends State<HomePage>
             children: [
               const Icon(Icons.touch_app, color: Colors.white54, size: 14),
               const SizedBox(width: 4),
-              Text(AppLocalizations.of(context)!.tapForecast, style: TextStyle(color: Colors.white54, fontSize: 12)),
+              Text(AppLocalizations.of(context)!.tapForecast,
+                  style: TextStyle(color: Colors.white54, fontSize: 12)),
             ],
           ),
         ],
@@ -924,22 +1002,31 @@ class _HomePageState extends State<HomePage>
   Widget _buildNewsLoading() {
     return Container(
       height: 150,
-      decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(16)),
-      child: const Center(child: CircularProgressIndicator(color: Colors.green)),
+      decoration: BoxDecoration(
+          color: Colors.grey.shade200, borderRadius: BorderRadius.circular(16)),
+      child:
+          const Center(child: CircularProgressIndicator(color: Colors.green)),
     );
   }
 
   Widget _buildNewsCarousel(List<Map<String, dynamic>> articles) {
     return Container(
-      height: 170,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8, offset: const Offset(0, 4))]),
+      height: 205,
+      decoration:
+          BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: [
+        BoxShadow(
+            color: Colors.black.withValues(alpha: 0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 4))
+      ]),
       child: Stack(
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: PageView.builder(
               controller: _newsPageController,
-              onPageChanged: (index) => setState(() => _currentNewsIndex = index),
+              onPageChanged: (index) =>
+                  setState(() => _currentNewsIndex = index),
               itemCount: articles.length,
               itemBuilder: (context, index) {
                 final article = articles[index];
@@ -948,17 +1035,38 @@ class _HomePageState extends State<HomePage>
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.network(article['imageUrl'], fit: BoxFit.cover),
+                      Image.network(article['imageUrl'],
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              const ColoredBox(color: Color(0xff245e3a))),
                       Container(
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withValues(alpha: 0.7)]),
+                          gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.black.withValues(alpha: 0.7)
+                              ]),
                         ),
                       ),
                       Positioned(
                         left: 16,
                         right: 16,
                         bottom: 16,
-                        child: Text(article['title'], style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold), maxLines: 2, overflow: TextOverflow.ellipsis),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              NewsStamp(article, light: true),
+                              const SizedBox(height: 6),
+                              Text(article['title'],
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis)
+                            ]),
                       ),
                     ],
                   ),
@@ -972,14 +1080,20 @@ class _HomePageState extends State<HomePage>
             child: Column(
               children: [
                 Container(
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), shape: BoxShape.circle),
-                  child: IconButton(icon: const Icon(Icons.refresh, color: Colors.white, size: 20), onPressed: _refreshNews),
+                  decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      shape: BoxShape.circle),
+                  child: IconButton(
+                      icon: const Icon(Icons.refresh,
+                          color: Colors.white, size: 20),
+                      onPressed: _refreshNews),
                 ),
                 const SizedBox(height: 4),
                 AnimatedOpacity(
                   opacity: _showNewsUpdated ? 1.0 : 0.0,
                   duration: const Duration(milliseconds: 400),
-                  child: const Text("Updated", style: TextStyle(color: Colors.white, fontSize: 11)),
+                  child: Text(loc.updated,
+                      style: TextStyle(color: Colors.white, fontSize: 11)),
                 ),
               ],
             ),
@@ -989,7 +1103,8 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _buildFeatureBox(String title, IconData icon, {required VoidCallback onTap}) {
+  Widget _buildFeatureBox(String title, IconData icon,
+      {required VoidCallback onTap}) {
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
@@ -999,13 +1114,21 @@ class _HomePageState extends State<HomePage>
         splashColor: Colors.green.shade100,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 28),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 48, color: Colors.green.shade700),
               const SizedBox(height: 16),
-              Text(title, textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.green.shade800)),
+              Flexible(
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(title,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.green.shade800)))),
             ],
           ),
         ),
@@ -1019,11 +1142,6 @@ class _ForecastSheet extends StatelessWidget {
   final Future<List<Map<String, dynamic>>> forecastFuture;
 
   const _ForecastSheet({required this.forecastFuture});
-
-  static const List<String> _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const List<String> _months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-  String _dayLabel(DateTime dt) => "${_weekdays[dt.weekday - 1]}, ${dt.day} ${_months[dt.month]}";
 
   String _getRainText(BuildContext context, String type) {
     switch (type) {
@@ -1043,13 +1161,15 @@ class _ForecastSheet extends StatelessWidget {
   String _getSuggestion(BuildContext context, double rainMM) {
     if (rainMM > 10) return AppLocalizations.of(context)!.avoidIrrigation;
     if (rainMM >= 2) return AppLocalizations.of(context)!.noIrrigationNeeded;
-    if (rainMM > 0) return AppLocalizations.of(context)!.lightIrrigationOptional;
+    if (rainMM > 0)
+      return AppLocalizations.of(context)!.lightIrrigationOptional;
     return AppLocalizations.of(context)!.irrigationNeeded;
   }
 
   IconData _iconForCode(String code) {
     if (code.startsWith('01')) return Icons.wb_sunny;
-    if (code.startsWith('02') || code.startsWith('03') || code.startsWith('04')) return Icons.cloud;
+    if (code.startsWith('02') || code.startsWith('03') || code.startsWith('04'))
+      return Icons.cloud;
     if (code.startsWith('09') || code.startsWith('10')) return Icons.water_drop;
     if (code.startsWith('11')) return Icons.thunderstorm;
     if (code.startsWith('13')) return Icons.ac_unit;
@@ -1059,7 +1179,8 @@ class _ForecastSheet extends StatelessWidget {
 
   Color _iconColor(String code) {
     if (code.startsWith('01')) return Colors.amber;
-    if (code.startsWith('02') || code.startsWith('03') || code.startsWith('04')) return Colors.blueGrey;
+    if (code.startsWith('02') || code.startsWith('03') || code.startsWith('04'))
+      return Colors.blueGrey;
     if (code.startsWith('09') || code.startsWith('10')) return Colors.blue;
     if (code.startsWith('11')) return Colors.deepPurple;
     if (code.startsWith('13')) return Colors.lightBlue.shade200;
@@ -1074,26 +1195,41 @@ class _ForecastSheet extends StatelessWidget {
       maxChildSize: 0.92,
       builder: (ctx, scrollController) {
         return Container(
-          decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+          decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
           child: Column(
             children: [
               const SizedBox(height: 12),
-              Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2))),
+              Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2))),
               const SizedBox(height: 16),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   children: [
-                    Icon(Icons.calendar_month, color: Colors.green.shade700, size: 22),
+                    Icon(Icons.calendar_month,
+                        color: Colors.green.shade700, size: 22),
                     const SizedBox(width: 8),
-                    Text(AppLocalizations.of(context)!.forecastTitle, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.green.shade800)),
+                    Expanded(
+                        child: Text(AppLocalizations.of(context)!.forecastTitle,
+                            style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.green.shade800))),
                   ],
                 ),
               ),
               const SizedBox(height: 4),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(AppLocalizations.of(context)!.forecastSubtitle, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                child: Text(AppLocalizations.of(context)!.forecastNote,
+                    style:
+                        TextStyle(fontSize: 11, color: Colors.grey.shade500)),
               ),
               const SizedBox(height: 12),
               const Divider(height: 1),
@@ -1102,17 +1238,22 @@ class _ForecastSheet extends StatelessWidget {
                   future: forecastFuture,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator(color: Colors.green));
+                      return const Center(
+                          child:
+                              CircularProgressIndicator(color: Colors.green));
                     }
                     if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                      return const Center(child: Text("No forecast available"));
+                      return Center(
+                          child: Text(AppLocalizations.of(context)!
+                              .forecastUnavailable));
                     }
                     final days = snapshot.data!;
                     return ListView.separated(
                       controller: scrollController,
                       padding: const EdgeInsets.all(16),
                       itemCount: days.length,
-                      separatorBuilder: (_, __) => Divider(color: Colors.grey.shade200),
+                      separatorBuilder: (_, __) =>
+                          Divider(color: Colors.grey.shade200),
                       itemBuilder: (context, index) {
                         final day = days[index];
                         final date = day['date'] as DateTime;
@@ -1125,30 +1266,48 @@ class _ForecastSheet extends StatelessWidget {
 
                         return Container(
                           padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
+                          decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12)),
                           child: Row(
                             children: [
                               SizedBox(
                                 width: 90,
-                                child: Text(_dayLabel(date), style: const TextStyle(fontWeight: FontWeight.w600)),
+                                child: Text(
+                                    MaterialLocalizations.of(context)
+                                        .formatMediumDate(date),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w600)),
                               ),
-                              Icon(_iconForCode(icon), color: _iconColor(icon), size: 28),
+                              Icon(_iconForCode(icon),
+                                  color: _iconColor(icon), size: 28),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(_getRainText(context, rainType), style: const TextStyle(fontSize: 13)),
-                                    Text("$rainMM mm • $rainChance%", style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                                    Text(_getSuggestion(context, rainMM), style: TextStyle(fontSize: 11, color: Colors.green.shade700, fontWeight: FontWeight.w500)),
+                                    Text(_getRainText(context, rainType),
+                                        style: const TextStyle(fontSize: 13)),
+                                    Text("$rainMM mm • $rainChance%",
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.grey.shade600)),
+                                    Text(_getSuggestion(context, rainMM),
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.green.shade700,
+                                            fontWeight: FontWeight.w500)),
                                   ],
                                 ),
                               ),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  Text("${maxT.toStringAsFixed(0)}°", style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  Text("${minT.toStringAsFixed(0)}°", style: TextStyle(color: Colors.grey.shade500)),
+                                  Text("${maxT.toStringAsFixed(0)}°",
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold)),
+                                  Text("${minT.toStringAsFixed(0)}°",
+                                      style: TextStyle(
+                                          color: Colors.grey.shade500)),
                                 ],
                               ),
                             ],

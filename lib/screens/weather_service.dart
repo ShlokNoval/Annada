@@ -12,11 +12,6 @@ class WeatherService {
   static const String forecastUrl =
       "https://api.openweathermap.org/data/2.5/forecast";
 
-  static const double fallbackLat = 37.4219;
-  static const double fallbackLon = -122.0840;
-
-  Position? _lastSuccessfulPosition;
-
   Future<bool> ensureLocationPermission() async {
     bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
@@ -46,68 +41,59 @@ class WeatherService {
 
   Future<Map<String, dynamic>> fetchWeather(String languageCode) async {
     try {
-      await ensureLocationPermission();
+      if (!await ensureLocationPermission()) return {'error': 'permission'};
+      final position = await Geolocator.getCurrentPosition()
+          .timeout(const Duration(seconds: 8));
 
-      final position = await _getLocationSafely().timeout(
-        const Duration(seconds: 8),
-        onTimeout: () {
-          if (kDebugMode) debugPrint("⏰ GPS timeout - using fallback");
-          return _fallbackPosition();
-        },
-      );
-
-      final response = await http.get(
-        Uri.parse(
-          "$baseUrl?lat=${position.latitude}&lon=${position.longitude}"
+      final response = await http
+          .get(
+            Uri.parse(
+              "$baseUrl?lat=${position.latitude}&lon=${position.longitude}"
               "&appid=$apiKey&units=metric&lang=$languageCode",
-        ),
-      ).timeout(
-        const Duration(seconds: 8),
-        onTimeout: () => http.Response('{"error":"timeout"}', 408),
-      );
+            ),
+          )
+          .timeout(
+            const Duration(seconds: 8),
+            onTimeout: () => http.Response('{"error":"timeout"}', 408),
+          );
 
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+        return jsonDecode(utf8.decode(response.bodyBytes));
       }
 
       return {"error": "Weather service unavailable"};
     } catch (e) {
-      if (kDebugMode) debugPrint("❌ Weather Error: $e");
-      return {
-        "name": "Mountain View",
-        "main": {"temp": 15.0},
-        "weather": [
-          {"description": "clear sky"}
-        ],
-      };
+      if (kDebugMode) debugPrint("Weather unavailable");
+      return {"error": "Weather service unavailable"};
     }
   }
 
   Future<List<Map<String, dynamic>>> fetchDailyForecast(
       String languageCode) async {
     try {
-      await ensureLocationPermission();
+      if (!await ensureLocationPermission())
+        throw StateError('Location unavailable');
+      final position = await Geolocator.getCurrentPosition()
+          .timeout(const Duration(seconds: 8));
 
-      final position = await _getLocationSafely().timeout(
-        const Duration(seconds: 8),
-        onTimeout: () => _fallbackPosition(),
-      );
-
-      final response = await http.get(
-        Uri.parse(
-          "$forecastUrl?lat=${position.latitude}&lon=${position.longitude}"
+      final response = await http
+          .get(
+            Uri.parse(
+              "$forecastUrl?lat=${position.latitude}&lon=${position.longitude}"
               "&appid=$apiKey&units=metric&lang=$languageCode&cnt=40",
-        ),
-      ).timeout(
-        const Duration(seconds: 10),
-        onTimeout: () => http.Response('{"error":"timeout"}', 408),
-      );
+            ),
+          )
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () => http.Response('{"error":"timeout"}', 408),
+          );
 
       if (response.statusCode != 200) {
         throw Exception("Forecast API error: ${response.statusCode}");
       }
 
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final data =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       final List<dynamic> list = data['list'] ?? [];
 
       final Map<String, _DayAccumulator> buckets = {};
@@ -145,47 +131,9 @@ class WeatherService {
 
       return days.take(7).map((key) => buckets[key]!.toMap()).toList();
     } catch (e) {
-      if (kDebugMode) debugPrint("❌ Forecast Error: $e");
+      if (kDebugMode) debugPrint("Forecast unavailable");
       return [];
     }
-  }
-
-  Future<Position> _getLocationSafely() async {
-    try {
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          distanceFilter: 500,
-        ),
-      );
-
-      _lastSuccessfulPosition = position;
-      return position;
-    } catch (e) {
-      if (_lastSuccessfulPosition != null) {
-        if (kDebugMode) debugPrint("📍 Using cached location");
-        return _lastSuccessfulPosition!;
-      }
-
-      if (kDebugMode) debugPrint("📍 Using fallback location");
-      return _fallbackPosition();
-    }
-  }
-
-  Position _fallbackPosition() {
-    return Position(
-      latitude: fallbackLat,
-      longitude: fallbackLon,
-      timestamp: DateTime.now(),
-      accuracy: 1000,
-      altitude: 0,
-      heading: 0,
-      speed: 0,
-      speedAccuracy: 0,
-      altitudeAccuracy: 0,
-      headingAccuracy: 0,
-      floor: 0,
-    );
   }
 }
 
@@ -205,7 +153,8 @@ class _DayAccumulator {
 
   _DayAccumulator(this.date);
 
-  void add(double min, double max, String desc, String ic, double pop, double rainMM) {
+  void add(double min, double max, String desc, String ic, double pop,
+      double rainMM) {
     if (min < minTemp) minTemp = min;
     if (max > maxTemp) maxTemp = max;
 
@@ -218,21 +167,21 @@ class _DayAccumulator {
   }
 
   Map<String, dynamic> toMap() => {
-    'date': date,
-    'minTemp': minTemp.roundToDouble(),
-    'maxTemp': maxTemp.roundToDouble(),
-    'description': description,
-    'icon': icon,
+        'date': date,
+        'minTemp': minTemp.roundToDouble(),
+        'maxTemp': maxTemp.roundToDouble(),
+        'description': description,
+        'icon': icon,
 
-    // Rain probability (%)
-    'rainChance': ((totalPop / (count == 0 ? 1 : count)) * 100).round(),
+        // Rain probability (%)
+        'rainChance': ((totalPop / (count == 0 ? 1 : count)) * 100).round(),
 
-    // ✅ Actual rainfall (mm)
-    'rainMM': totalRainMM.roundToDouble(),
+        // ✅ Actual rainfall (mm)
+        'rainMM': totalRainMM.roundToDouble(),
 
-    // ✅ Rain category (for multilingual mapping)
-    'rainType': _getRainType(totalRainMM),
-  };
+        // ✅ Rain category (for multilingual mapping)
+        'rainType': _getRainType(totalRainMM),
+      };
 
   String _getRainType(double rainMM) {
     if (rainMM == 0) return "no_rain";

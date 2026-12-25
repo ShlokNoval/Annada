@@ -1,3 +1,4 @@
+import 'harvest.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -5,8 +6,9 @@ import 'package:flutter_map_tile_caching/flutter_map_tile_caching.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+import 'rainfall_report.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 class YieldMapScreen extends StatefulWidget {
@@ -39,15 +41,19 @@ class _YieldMapScreenState extends State<YieldMapScreen> {
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.deniedForever) return;
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) return;
 
       Position position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
 
+      if (!mounted) return;
       _mapController.move(LatLng(position.latitude, position.longitude), 15.0);
     } catch (_) {
-      _mapController.move(const LatLng(20.5937, 78.9629), 6.0); // Default to India
+      if (!mounted) return;
+      _mapController.move(
+          const LatLng(20.5937, 78.9629), 6.0); // Default to India
     }
   }
 
@@ -63,19 +69,6 @@ class _YieldMapScreenState extends State<YieldMapScreen> {
     setState(() => _points.clear());
   }
 
-  double _calculateAreaInHectares() {
-    if (_points.length < 3) return 0.0;
-
-    double area = 0.0;
-    for (int i = 0; i < _points.length; i++) {
-      int j = (i + 1) % _points.length;
-      area += _points[i].longitude * _points[j].latitude;
-      area -= _points[j].longitude * _points[i].latitude;
-    }
-    area = (area.abs() / 2) * 12300000000 / 10000; // Rough conversion to hectares
-    return area;
-  }
-
   Future<void> _confirmSelection() async {
     final loc = AppLocalizations.of(context)!;
 
@@ -86,6 +79,12 @@ class _YieldMapScreenState extends State<YieldMapScreen> {
       return;
     }
 
+    final area = plotHectares(_points);
+    if (area < 0.0001) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(loc.invalidPlot)));
+      return;
+    }
     final String? landName = await showDialog<String>(
       context: context,
       builder: (context) {
@@ -109,15 +108,20 @@ class _YieldMapScreenState extends State<YieldMapScreen> {
       },
     );
 
-    if (landName == null || landName.isEmpty) return;
+    if (landName == null) return;
 
     if (!mounted) return;
 
     showDialog(
       context: context,
-      builder: (context) => YieldPredictionDialog(
-        landName: landName,
-        areaHectares: _calculateAreaInHectares(),
+      builder: (context) => RainfallDialog(
+        landName: landName.isEmpty ? loc.rainComparison : landName,
+        areaHectares: area,
+        point: LatLng(
+            _points.map((p) => p.latitude).reduce((a, b) => a + b) /
+                _points.length,
+            _points.map((p) => p.longitude).reduce((a, b) => a + b) /
+                _points.length),
       ),
     );
 
@@ -150,7 +154,7 @@ class _YieldMapScreenState extends State<YieldMapScreen> {
           TileLayer(
             urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
             tileProvider: tileProvider,
-            userAgentPackageName: 'com.example.annadaauth1',
+            userAgentPackageName: 'com.shlok.annadaauth1',
           ),
           PolygonLayer(
             polygons: [
@@ -190,6 +194,17 @@ class _YieldMapScreenState extends State<YieldMapScreen> {
               );
             }).toList(),
           ),
+          Align(
+              alignment: Alignment.bottomLeft,
+              child: ColoredBox(
+                  color: Colors.white,
+                  child: Text('© OpenStreetMap contributors'))),
+          Align(
+              alignment: Alignment.topCenter,
+              child: Card(
+                  child: Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text(loc.outlineField)))),
         ],
       ),
       floatingActionButton: Column(
@@ -221,212 +236,157 @@ class _YieldMapScreenState extends State<YieldMapScreen> {
   }
 }
 
-// ==================== Improved Yield Prediction Dialog ====================
-// ==================== Improved Yield Prediction Dialog (Fully Multilingual) ====================
-class YieldPredictionDialog extends StatefulWidget {
-  final String landName;
+class RainfallDialog extends StatefulWidget {
+  final LatLng point;
   final double areaHectares;
-
-  const YieldPredictionDialog({
-    super.key,
-    required this.landName,
-    required this.areaHectares,
-  });
-
+  final String landName;
+  const RainfallDialog(
+      {super.key,
+      required this.point,
+      required this.areaHectares,
+      required this.landName});
   @override
-  State<YieldPredictionDialog> createState() => _YieldPredictionDialogState();
+  State<RainfallDialog> createState() => _RainfallDialogState();
 }
 
-class _YieldPredictionDialogState extends State<YieldPredictionDialog> {
-  String selectedCropKey = "Rice";
-  String selectedSoilKey = "Loamy";
-
-  String aiPrediction = "";
-  bool isLoadingAI = false;
-
-  // English keys (used for AI prompt)
-  final List<String> cropKeys = [
-    "Rice", "Wheat", "Cotton", "Sugarcane", "Maize",
-    "Soybean", "Groundnut", "Turmeric", "Onion", "Tomato"
-  ];
-
-  final List<String> soilKeys = [
-    "Loamy", "Clay", "Sandy", "Black Soil", "Red Soil",
-    "Laterite", "Alluvial", "Silty"
-  ];
-
-  String _getLocalizedCrop(String key, BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    switch (key) {
-      case 'Rice': return loc.cropRice;
-      case 'Wheat': return loc.cropWheat;
-      case 'Cotton': return loc.cropCotton;
-      case 'Sugarcane': return loc.cropSugarcane;
-      case 'Maize': return loc.cropMaize;
-      case 'Soybean': return loc.cropSoybean;
-      case 'Groundnut': return loc.cropGroundnut;
-      case 'Turmeric': return loc.cropTurmeric;
-      case 'Onion': return loc.cropOnion;
-      case 'Tomato': return loc.cropTomato;
-      default: return key;
-    }
+class _RainfallDialogState extends State<RainfallDialog> {
+  late DateTime end;
+  late Future<RainfallReport> report;
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now().toUtc();
+    end = DateTime.utc(now.year, now.month, now.day)
+        .subtract(const Duration(days: 7));
+    report = RainfallReport.load(widget.point, end);
   }
 
-  String _getLocalizedSoil(String key, BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-    switch (key) {
-      case 'Loamy': return loc.soilLoamy;
-      case 'Clay': return loc.soilClay;
-      case 'Sandy': return loc.soilSandy;
-      case 'Black Soil': return loc.soilBlackSoil;
-      case 'Red Soil': return loc.soilRedSoil;
-      case 'Laterite': return loc.soilLaterite;
-      case 'Alluvial': return loc.soilAlluvial;
-      case 'Silty': return loc.soilSilty;
-      default: return key;
-    }
-  }
-
-  String _getCurrentLanguageName(BuildContext context) {
-    final code = Localizations.localeOf(context).languageCode;
-    const map = {
-      'en': 'English',
-      'hi': 'Hindi',
-      'mr': 'Marathi',
-      'gu': 'Gujarati',
-      'kn': 'Kannada',
-      'te': 'Telugu',
-      'ta': 'Tamil',
-      'bn': 'Bengali',
-      'pa': 'Punjabi',
-      'or': 'Odia',
-      'as': 'Assamese',
-      'ml': 'Malayalam',
-      'sa': 'Sanskrit',
-      'ur': 'Urdu',
-    };
-    return map[code] ?? 'English';
-  }
-
-  Future<void> _getGeminiPrediction() async {
-    final loc = AppLocalizations.of(context)!;
-    setState(() => isLoadingAI = true);
-    aiPrediction = "";
-
-    try {
-      await http.get(Uri.parse('https://www.google.com')).timeout(const Duration(seconds: 5));
-
-      final language = _getCurrentLanguageName(context);
-
-      final prompt = """
-You are an expert Indian agriculturist for Maharashtra.
-
-Land: ${widget.landName}
-Area: ${widget.areaHectares.toStringAsFixed(2)} hectares
-Crop: $selectedCropKey
-Soil: $selectedSoilKey
-
-Reply **completely in ${language} language** only. Use simple, natural farming language that farmers understand.
-
-Output must follow this exact format (translate everything including headings):
-
-- Predicted Yield per Hectare: X Quintals
-- Total Expected Yield: Y Quintals
-- Time Period: 
-- Confidence: High / Medium / Low
-- Key Advice: 
-
-Give realistic values for current season in Maharashtra. Keep Key Advice in 2-3 short points.
-""";
-
-      final response = await http.post(
-        Uri.parse("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${dotenv.env['GEMINI_API_KEY']}"),
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({
-          "contents": [{"parts": [{"text": prompt}]}]
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        setState(() {
-          aiPrediction = data["candidates"]?[0]["content"]["parts"]?[0]["text"] ?? loc.somethingWentWrong;
-        });
-      } else {
-        throw Exception("API Error");
-      }
-    } catch (e) {
-      setState(() {
-        aiPrediction = "⚠️ ${loc.noInternetForAIPrediction}";
-      });
-    } finally {
-      setState(() => isLoadingAI = false);
-    }
+  Future<void> changeDate() async {
+    final picked = await showDatePicker(
+        context: context,
+        initialDate: end,
+        firstDate: DateTime(1982),
+        lastDate: DateTime.now().subtract(const Duration(days: 1)));
+    if (picked == null || !mounted) return;
+    setState(() {
+      end = DateTime.utc(picked.year, picked.month, picked.day);
+      report = RainfallReport.load(widget.point, end);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context)!;
-
+    final prevStart = isoDay(end.subtract(const Duration(days: 13)));
+    final recentStart = isoDay(end.subtract(const Duration(days: 6)));
     return AlertDialog(
-      title: Text("${loc.yieldPrediction} - ${widget.landName}"),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+        contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        title:
+            Text(widget.landName, maxLines: 2, overflow: TextOverflow.ellipsis),
+        content: SingleChildScrollView(
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
               Text(
-                "📍 ${loc.area}: ${widget.areaHectares.toStringAsFixed(2)} ${loc.hectares}",
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 20),
+                  '${loc.mappedArea} · ${widget.areaHectares.toStringAsPrecision(4)} ha'),
+              HarvestPanel(area: widget.areaHectares),
+              const Divider(),
+              Text('NASA POWER · ${loc.rainfallLabel}',
+                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                  '${loc.samplePoint} · ${widget.point.latitude.toStringAsFixed(4)}, ${widget.point.longitude.toStringAsFixed(4)}'),
+              TextButton.icon(
+                  onPressed: changeDate,
+                  icon: const Icon(Icons.calendar_month),
+                  label: Text('${loc.ending} ${isoDay(end)}')),
+              FutureBuilder<RainfallReport>(
+                  future: report,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done)
+                      return const LinearProgressIndicator();
+                    if (!snapshot.hasData)
+                      return Column(children: [
+                        Text(loc.rainMissing),
+                        TextButton(
+                            onPressed: () => setState(() => report =
+                                RainfallReport.load(widget.point, end)),
+                            child: Text(loc.retryRequest))
+                      ]);
+                    final r = snapshot.requireData;
+                    return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              r.wetDays == 0
+                                  ? loc.noRainPeriod
+                                  : '${loc.rainDays} · ${r.wetDays} / 14',
+                              style: Theme.of(context).textTheme.titleMedium),
+                          Text('${rainNumber(r.recent)} mm',
+                              style:
+                                  Theme.of(context).textTheme.headlineMedium),
+                          Text(
+                              '${loc.rainfallLabel} · $recentStart – ${isoDay(end)}'),
+                          const Divider(),
+                          Text(
+                              '${loc.priorWeek} $prevStart · ${rainNumber(r.previous)} mm'),
+                          Text(
+                              '${loc.rainDifference} · ${rainNumber(r.recent - r.previous)} mm'),
+                          _DailyRainChart(report: r),
+                          const SizedBox(height: 8),
+                          Text(
+                              '${loc.grossRain} · ${rainNumber(r.grossCubicMeters(widget.areaHectares))} m³'),
+                          Text(loc.rainMethod),
+                          TextButton(
+                              onPressed: () async {
+                                if (!await launchUrl(r.source) &&
+                                    context.mounted)
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                          content: Text(loc.openRainError)));
+                              },
+                              child: Text(loc.inspectRain)),
+                        ]);
+                  })
+            ])),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context), child: Text(loc.close))
+        ]);
+  }
+}
 
-              DropdownButtonFormField<String>(
-                value: selectedCropKey,
-                decoration: InputDecoration(labelText: loc.selectCrop),
-                items: cropKeys.map((key) => DropdownMenuItem(
-                  value: key,
-                  child: Text(_getLocalizedCrop(key, context)),
-                )).toList(),
-                onChanged: (v) => setState(() => selectedCropKey = v!),
-              ),
+class _DailyRainChart extends StatelessWidget {
+  const _DailyRainChart({required this.report});
+  final RainfallReport report;
 
-              const SizedBox(height: 12),
-
-              DropdownButtonFormField<String>(
-                value: selectedSoilKey,
-                decoration: InputDecoration(labelText: loc.soilType),
-                items: soilKeys.map((key) => DropdownMenuItem(
-                  value: key,
-                  child: Text(_getLocalizedSoil(key, context)),
-                )).toList(),
-                onChanged: (v) => setState(() => selectedSoilKey = v!),
-              ),
-
-              const SizedBox(height: 24),
-
-              ElevatedButton.icon(
-                onPressed: isLoadingAI ? null : _getGeminiPrediction,
-                icon: const Icon(Icons.auto_awesome),
-                label: Text(isLoadingAI ? loc.gettingAIPrediction : loc.getAccurateAIPrediction),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green.shade700,
-                  minimumSize: const Size(double.infinity, 48),
-                ),
-              ),
-
-              if (aiPrediction.isNotEmpty) ...[
-                const Divider(height: 32),
-                Text(aiPrediction, style: const TextStyle(fontSize: 15, height: 1.5)),
-              ],
-            ],
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final peak = report.days.reduce((a, b) => a > b ? a : b);
+    final start = report.end.subtract(const Duration(days: 13));
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: Text(loc.rainDaily),
+      children: [
+        for (final (i, mm) in report.days.indexed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(children: [
+              Text(isoDay(start.add(Duration(days: i))).substring(5)),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: LinearProgressIndicator(
+                minHeight: 10,
+                backgroundColor: Colors.grey.shade200,
+                color: i < 7 ? Colors.blueGrey : Colors.teal.shade700,
+                value: peak == 0 ? 0 : mm / peak,
+              )),
+              const SizedBox(width: 8),
+              Text(rainNumber(mm)),
+            ]),
           ),
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(loc.close)),
       ],
     );
   }

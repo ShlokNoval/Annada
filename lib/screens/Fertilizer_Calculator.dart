@@ -1,509 +1,474 @@
+import '../services/auto_translate_service.dart';
+import 'shop_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'farm_picker.dart';
+import 'fertilizer_plan.dart';
+import 'field_plan.dart';
+export 'field_plan.dart' show guideTitle;
+
+const _pine = Color(0xff124e3d);
 
 class FertilizerCalculatorPage extends StatefulWidget {
-  const FertilizerCalculatorPage({super.key});
-
+  const FertilizerCalculatorPage({super.key, this.initialGuide});
+  final CropGuide? initialGuide;
   @override
-  _FertilizerCalculatorPageState createState() =>
-      _FertilizerCalculatorPageState();
+  State<FertilizerCalculatorPage> createState() => _Planner();
 }
 
-class _FertilizerCalculatorPageState
-    extends State<FertilizerCalculatorPage> {
-
-  String unit = "acre";
-  String? selectedCrop, selectedSoil, selectedGrowthStage;
-
-  final TextEditingController areaController = TextEditingController();
-  double nitrogen = 0, phosphorus = 0, potassium = 0;
-  String recommendedFertilizer = "";
-  bool _isCalculating = false;
-
-  // 🔥 Dynamic Localized Lists mapped to Emoji for better UI
-  List<Map<String, String>> _getCrops(AppLocalizations loc) => [
-    {"name": loc.crop_wheat, "emoji": "🌾"},
-    {"name": loc.crop_rice, "emoji": "🍚"},
-    {"name": loc.crop_corn, "emoji": "🌽"},
-    {"name": loc.crop_soybean, "emoji": "🌱"},
-    {"name": loc.crop_tomato, "emoji": "🍅"},
-    {"name": loc.crop_potato, "emoji": "🥔"},
-    {"name": loc.crop_carrot, "emoji": "🥕"},
-    {"name": loc.crop_onion, "emoji": "🧅"},
-    {"name": loc.crop_cabbage, "emoji": "🥬"},
-    {"name": loc.crop_chili, "emoji": "🌶️"},
-    {"name": loc.crop_banana, "emoji": "🍌"},
-    {"name": loc.crop_apple, "emoji": "🍎"},
-  ];
-
-  List<String> _getSoils(AppLocalizations loc) => [
-    loc.soil_sandy,
-    loc.soil_clay,
-    loc.soil_loam,
-    loc.soil_silty,
-    loc.soil_peaty,
-    loc.soil_chalky,
-    loc.soil_saline,
-    loc.soil_red,
-    loc.soil_black,
-  ];
-
-  List<String> _getGrowthStages(AppLocalizations loc) => [
-    loc.stage_seedling,
-    loc.stage_vegetative,
-    loc.stage_flowering,
-    loc.stage_fruiting,
-    loc.stage_maturity,
-    loc.stage_harvesting,
-  ];
-
-  void calculateFertilizer() {
-    FocusScope.of(context).unfocus(); // Dismiss keyboard
-    if (areaController.text.isEmpty || selectedCrop == null || selectedSoil == null || selectedGrowthStage == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please fill in all details!"), backgroundColor: Colors.red),
-      );
-      return;
-    }
-
-    setState(() {
-      _isCalculating = true;
-    });
-
-    // Simulate a brief calculation delay for better UX
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (!mounted) return;
-      double area = double.tryParse(areaController.text) ?? 0;
-
-      if (unit == "hectare") {
-        area *= 2.471;
-      }
-
-      nitrogen = area * 50;
-      phosphorus = area * 30;
-      potassium = area * 40;
-
-      recommendFertilizer();
-      setState(() {
-        _isCalculating = false;
-      });
-    });
+class _Planner extends State<FertilizerCalculatorPage> {
+  String region = '', crop = '', selection = '', areaText = '';
+  Stage stage = Stage.season;
+  LocalTarget? target;
+  bool hectares = true;
+  final shop = ShopDetails();
+  final areaController = TextEditingController();
+  @override
+  void dispose() {
+    areaController.dispose();
+    super.dispose();
   }
 
-  void recommendFertilizer() {
-    final loc = AppLocalizations.of(context)!;
-    recommendedFertilizer = "";
+  @override
+  void initState() {
+    super.initState();
+    final guide = widget.initialGuide;
+    if (guide != null) {
+      region = guide.region;
+      crop = guide.crop;
+      selection = guide.name;
+    }
+  }
 
-    if (nitrogen >= 100) {
-      recommendedFertilizer +=
-      "🟢 Urea (46% N): ${((nitrogen / 46) * 100).toStringAsFixed(2)} kg\n";
-    }
-    if (phosphorus >= 50) {
-      recommendedFertilizer +=
-      "🔵 DAP (46% P): ${((phosphorus / 46) * 100).toStringAsFixed(2)} kg\n";
-    }
-    if (potassium >= 40) {
-      recommendedFertilizer +=
-      "🟠 MOP (60% K): ${((potassium / 60) * 100).toStringAsFixed(2)} kg\n";
-    }
+  void reset() {
+    selection = '';
+    target = null;
+    stage = Stage.season;
+    areaText = '';
+    areaController.clear();
+    shop.clear();
+  }
 
-    if (recommendedFertilizer.isEmpty) {
-      recommendedFertilizer = "✅ ${loc.noFertilizerNeeded}";
+  Future<void> open(String url) async {
+    try {
+      if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication))
+        return;
+    } catch (_) {}
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.serviceFailed)));
     }
+  }
+
+  Future<void> pickCrop(String value) async {
+    if (value == '*') {
+      final l = AppLocalizations.of(context)!;
+      String draft = '';
+      final input = await showDialog<String>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+                  title: Text(l.enterCropType),
+                  content: TextField(
+                      maxLength: 70,
+                      autofocus: true,
+                      onChanged: (v) => draft = v.trim()),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: Text(l.cancel)),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(ctx, draft),
+                        child: Text(l.next))
+                  ]));
+      if (!mounted || input == null || input.isEmpty) return;
+      value = '@$input';
+    }
+    if (crop != value)
+      setState(() {
+        reset();
+        crop = value;
+      });
+  }
+
+  Future<void> useTarget(String name) async {
+    final v = await showModalBottomSheet<LocalTarget>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => LocalTargetForm(crop: name));
+    if (v == null || !mounted) return;
+    setState(() {
+      reset();
+      target = v;
+      selection = 'other';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final loc = AppLocalizations.of(context)!;
-
-    final crops = _getCrops(loc);
-    final soils = _getSoils(loc);
-    final stages = _getGrowthStages(loc);
-
-    return Scaffold(
-      backgroundColor: Colors.grey[100], // Softer background
-      appBar: AppBar(
-        title: Text(
-          loc.fertilizerCalculatorTitle,
-          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        backgroundColor: Colors.green[800],
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
-      body: Stack(
-        children: [
-          // Background Gradient Header
-          Container(
-            height: 120,
+    final l = AppLocalizations.of(context)!;
+    final regionNames = l.regionNames;
+    final crops = l.cropNames;
+    final guides = CropGuide.values
+        .where((g) =>
+            (region.isEmpty || region == g.region) &&
+            (crop.isEmpty || crop == g.crop))
+        .toList();
+    final guide = guides.where((g) => g.name == selection).firstOrNull;
+    final manual = target;
+    final area = double.tryParse(areaText) ?? 0;
+    final result = manual == null
+        ? guide?.estimate(area, hectares: hectares)
+        : convertNutrients(area, hectares, manual.n, manual.p, manual.k);
+    final cropName =
+        crop.startsWith('@') ? crop.substring(1) : crops[crop] ?? crop;
+    final showFallback = selection == 'other' || guides.isEmpty;
+    final ready = manual != null || guide != null;
+    final regionalCrops = CropGuide.values
+        .where((g) => g.region == region)
+        .map((g) => g.crop)
+        .toSet();
+    final labels = <String>[...fieldCrops]
+      ..sort((a, b) => (crops[a] ?? a).compareTo(crops[b] ?? b));
+    final List<String> states = [
+      ...CropGuide.values.map((g) => g.region),
+      ...regionNames.keys
+    ].toSet().toList();
+    Widget section(String number, String title, IconData icon,
+            List<Widget> children) =>
+        Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.green[800]!, Colors.green[600]!],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(30),
-                bottomRight: Radius.circular(30),
-              ),
-            ),
-          ),
-          SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+                color: Colors.white,
+                border: Border.all(color: const Color(0xffdce8df)),
+                borderRadius: BorderRadius.circular(20)),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                
-                // --- Area Input Card ---
-                _buildModernCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.landscape, color: Colors.green),
-                          const SizedBox(width: 8),
-                          Text(loc.landArea, style: _sectionTitleStyle()),
-                        ],
-                      ),
-                      const SizedBox(height: 15),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: areaController,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                              decoration: InputDecoration(
-                                hintText: "0.0",
-                                labelText: loc.enterArea,
-                                filled: true,
-                                fillColor: Colors.green[50],
-                                prefixIcon: const Icon(Icons.square_foot, color: Colors.green),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide.none,
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: Colors.green, width: 2),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              border: Border.all(color: Colors.grey.shade300),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                value: unit,
-                                icon: const Icon(Icons.arrow_drop_down, color: Colors.green),
-                                style: const TextStyle(fontSize: 18, color: Colors.black87, fontWeight: FontWeight.w600),
-                                items: [
-                                  DropdownMenuItem(value: "acre", child: Text(loc.acre)),
-                                  DropdownMenuItem(value: "hectare", child: Text(loc.hectare)),
-                                ],
-                                onChanged: (newValue) {
-                                  setState(() => unit = newValue!);
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      // Quick Pick Chips for Area
-                      Wrap(
-                        spacing: 8,
-                        children: ["1", "2", "5", "10"].map((val) => ActionChip(
-                          label: Text(val),
-                          backgroundColor: Colors.white,
-                          side: BorderSide(color: Colors.green.shade200),
-                          onPressed: () {
-                            areaController.text = val;
-                          },
-                        )).toList(),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                // --- Crop Selection ---
-                Text(loc.selectCrop, style: _sectionTitleStyle()),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 110,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: crops.length,
-                    itemBuilder: (context, index) {
-                      final crop = crops[index];
-                      final isSelected = selectedCrop == crop["name"];
-                      return GestureDetector(
-                        onTap: () => setState(() => selectedCrop = crop["name"]),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          margin: const EdgeInsets.only(right: 12),
-                          width: 90,
-                          decoration: BoxDecoration(
-                            color: isSelected ? Colors.green[600] : Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isSelected ? Colors.green[800]! : Colors.grey.shade300,
-                              width: isSelected ? 2 : 1,
-                            ),
-                            boxShadow: [
-                              if (isSelected)
-                                BoxShadow(
-                                  color: Colors.green.withOpacity(0.3),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 4),
-                                ),
-                            ],
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(crop["emoji"]!, style: const TextStyle(fontSize: 32)),
-                              const SizedBox(height: 8),
-                              Text(
-                                crop["name"]!,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                  color: isSelected ? Colors.white : Colors.black87,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                // --- Soil Selection ---
-                Text(loc.selectSoilType, style: _sectionTitleStyle()),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: soils.map((soil) {
-                    final isSelected = selectedSoil == soil;
-                    return ChoiceChip(
-                      label: Text(soil),
-                      selected: isSelected,
-                      selectedColor: Colors.brown[400],
-                      labelStyle: TextStyle(
-                        color: isSelected ? Colors.white : Colors.black87,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      ),
-                      backgroundColor: Colors.white,
-                      side: BorderSide(color: isSelected ? Colors.brown : Colors.grey.shade300),
-                      onSelected: (selected) {
-                        setState(() => selectedSoil = selected ? soil : null);
-                      },
-                    );
-                  }).toList(),
-                ),
-
-                const SizedBox(height: 20),
-
-                // --- Growth Stage Selection ---
-                Text(loc.growthStage, style: _sectionTitleStyle()),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: stages.map((stage) {
-                    final isSelected = selectedGrowthStage == stage;
-                    return ChoiceChip(
-                      label: Text(stage),
-                      selected: isSelected,
-                      selectedColor: Colors.green[400],
-                      labelStyle: TextStyle(
-                        color: isSelected ? Colors.white : Colors.black87,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      ),
-                      backgroundColor: Colors.white,
-                      side: BorderSide(color: isSelected ? Colors.green : Colors.grey.shade300),
-                      onSelected: (selected) {
-                        setState(() => selectedGrowthStage = selected ? stage : null);
-                      },
-                    );
-                  }).toList(),
-                ),
-
-                const SizedBox(height: 30),
-
-                // --- Calculate Button ---
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green[700],
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    elevation: 5,
-                    shadowColor: Colors.green.withOpacity(0.5),
-                  ),
-                  onPressed: calculateFertilizer,
-                  child: _isCalculating
-                      ? const SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
-                        )
-                      : Text(
-                          loc.calculateFertilizer,
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 1.1),
-                        ),
-                ),
-
-                const SizedBox(height: 30),
-
-                // --- Result Card (Animated) ---
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 500),
-                  transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
-                  child: nitrogen > 0 && !_isCalculating
-                      ? Container(
-                          key: const ValueKey(1),
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.green.shade300, width: 2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.green.withOpacity(0.1),
-                                blurRadius: 15,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(Icons.check_circle, color: Colors.green, size: 28),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    loc.fertilizerRequirements,
-                                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green),
-                                  ),
-                                ],
-                              ),
-                              const Divider(height: 30, thickness: 1),
-                              _buildResultRow("🌱", loc.cropType, selectedCrop ?? ""),
-                              _buildResultRow("🌍", loc.soilType, selectedSoil ?? ""),
-                              _buildResultRow("📈", loc.growthStageLabel, selectedGrowthStage ?? ""),
-                              const SizedBox(height: 15),
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.shade50,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Column(
-                                  children: [
-                                    _buildResultRow("💧", loc.nitrogenNeeded, "${nitrogen.toStringAsFixed(2)} kg"),
-                                    _buildResultRow("🌿", loc.phosphorusNeeded, "${phosphorus.toStringAsFixed(2)} kg"),
-                                    _buildResultRow("🟤", loc.potassiumNeeded, "${potassium.toStringAsFixed(2)} kg"),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 20),
-                              Text("🛒 ${loc.recommendedFertilizers}",
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                              const SizedBox(height: 10),
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.yellow.shade50,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.yellow.shade400),
-                                ),
-                                child: Text(
-                                  recommendedFertilizer.trim(),
-                                  style: const TextStyle(fontSize: 16, height: 1.5),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : const SizedBox.shrink(key: ValueKey(0)),
-                ),
-                
-                const SizedBox(height: 40), // Bottom padding
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  TextStyle _sectionTitleStyle() {
-    return TextStyle(
-      fontSize: 16,
-      fontWeight: FontWeight.bold,
-      color: Colors.grey.shade800,
-      letterSpacing: 0.5,
-    );
-  }
-
-  Widget _buildModernCard({required Widget child}) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildResultRow(String emoji, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 18)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: const TextStyle(fontSize: 15, color: Colors.black87),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextSpan(text: "$label: ", style: const TextStyle(fontWeight: FontWeight.bold)),
-                  TextSpan(text: value),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+                  Row(children: [
+                    CircleAvatar(
+                        radius: 18,
+                        backgroundColor: const Color(0xffe6f3e7),
+                        child: Icon(icon, color: _pine, size: 20)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Text(title,
+                            style: const TextStyle(
+                                color: _pine,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold))),
+                    Text(number,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xff467563)))
+                  ]),
+                  const SizedBox(height: 10),
+                  ...children
+                ]));
+    Widget product(String name, String grade, double amount) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(children: [
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(grade, style: const TextStyle(color: Color(0xff50655b)))
+              ])),
+          Flexible(
+              child: Text('${amount.toStringAsFixed(2)} kg',
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(
+                      color: _pine, fontSize: 20, fontWeight: FontWeight.bold)))
+        ]));
+    return Scaffold(
+        backgroundColor: const Color(0xfff2f6f1),
+        appBar: AppBar(
+            title: Text(l.fertilizerCalculator),
+            backgroundColor: _pine,
+            foregroundColor: Colors.white,
+            elevation: 0),
+        body: SafeArea(
+            child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                          padding: const EdgeInsets.fromLTRB(20, 6, 20, 22),
+                          decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                  colors: [_pine, Color(0xff20664a)],
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomRight),
+                              borderRadius: BorderRadius.vertical(
+                                  bottom: Radius.circular(26))),
+                          child: Row(children: [
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  Text(l.seasonPlan,
+                                      style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white)),
+                                  const SizedBox(height: 4),
+                                  Text(l.guideFertilizer,
+                                      style: const TextStyle(
+                                          color: Color(0xffedf7ee),
+                                          height: 1.35)),
+                                ])),
+                            const SizedBox(width: 12),
+                            const Icon(Icons.grass_rounded,
+                                color: Color(0xffbfdf98), size: 54)
+                          ])),
+                      Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                section('01', l.cropGuide,
+                                    Icons.agriculture_outlined, [
+                                  FarmPicker<({String state})>(
+                                      decoration: InputDecoration(
+                                          labelText: l.stateLabel),
+                                      value: (state: region),
+                                      items: [
+                                        DropdownMenuItem(
+                                            value: (state: ''),
+                                            child: Text(l.allRegions)),
+                                        for (final key in states)
+                                          DropdownMenuItem(
+                                              value: (state: key),
+                                              child: Text(regionNames[key]!)),
+                                      ],
+                                      onChanged: (v) {
+                                        if (v!.state != region)
+                                          setState(() {
+                                            reset();
+                                            region = v.state;
+                                            crop = '';
+                                          });
+                                      }),
+                                  FarmPicker<({String crop})>(
+                                      value: (crop: crop),
+                                      decoration: InputDecoration(
+                                          labelText: l.cropType),
+                                      items: [
+                                        DropdownMenuItem(
+                                            value: (crop: ''),
+                                            child: Text(l.selectCrop)),
+                                        DropdownMenuItem(
+                                            value: (crop: '*'),
+                                            child: Text(l.otherVariety)),
+                                        if (crop.startsWith('@'))
+                                          DropdownMenuItem(
+                                              value: (crop: crop),
+                                              child: Text(cropName)),
+                                        for (final c in labels)
+                                          DropdownMenuItem(
+                                              value: (crop: c),
+                                              child: Text(crops[c] ?? c))
+                                      ],
+                                      onChanged: (v) => pickCrop(v!.crop)),
+                                  if (regionalCrops.isNotEmpty &&
+                                      crop.isEmpty &&
+                                      selection.isEmpty)
+                                    Wrap(spacing: 6, runSpacing: 2, children: [
+                                      for (final c in regionalCrops)
+                                        ActionChip(
+                                            avatar: const Icon(
+                                                Icons.menu_book_outlined,
+                                                size: 16,
+                                                color: _pine),
+                                            backgroundColor:
+                                                const Color(0xffeef7ef),
+                                            label: Text(crops[c] ?? c),
+                                            onPressed: () => pickCrop(c))
+                                    ]),
+                                  if (guides.isNotEmpty)
+                                    FarmPicker<String>(
+                                        decoration: InputDecoration(
+                                            labelText: l.varietyConditions),
+                                        value: selection,
+                                        items: [
+                                          DropdownMenuItem(
+                                              value: '',
+                                              child: Text(l.chooseGuide)),
+                                          for (final g in guides)
+                                            DropdownMenuItem(
+                                                value: g.name,
+                                                child: Text(guideTitle(l, g))),
+                                          DropdownMenuItem(
+                                              value: 'other',
+                                              child: Text(l.otherGuide))
+                                        ],
+                                        onChanged: (v) {
+                                          if (selection != v)
+                                            setState(() {
+                                              reset();
+                                              selection = v!;
+                                            });
+                                        }),
+                                  if (showFallback) ...[
+                                    if (manual == null) Text(l.missingGuide),
+                                    if (kharifPages[region] case final int page)
+                                      TextButton.icon(
+                                          onPressed: () => open(
+                                              '${CropGuide.kharif}#page=${page + 16}'),
+                                          icon: const Icon(
+                                              Icons.menu_book_outlined),
+                                          label: Text(
+                                              'ICAR · Kharif 2025 · ${regionNames[region]} · p. $page')),
+                                    if (region.isNotEmpty && crop.isNotEmpty)
+                                      OutlinedButton.icon(
+                                          onPressed: () => useTarget(
+                                              '${regionNames[region]} · $cropName'),
+                                          icon: const Icon(
+                                              Icons.description_outlined),
+                                          label: Text(l.adviserPlan)),
+                                    if (manual != null)
+                                      Text(
+                                          '${l.localPlan} · ${describeTarget(l, manual)}',
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold)),
+                                    TextButton.icon(
+                                        onPressed: () => open(
+                                            'https://soilhealth.dac.gov.in/'),
+                                        icon: const Icon(Icons.open_in_new),
+                                        label: Text(l.soilCardTitle))
+                                  ],
+                                  if (guide != null)
+                                    Align(
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        child: TextButton.icon(
+                                            onPressed: () => open(guide.page ==
+                                                    null
+                                                ? guide.source
+                                                : "${guide.source}#page=${guide.page! + 16}"),
+                                            icon: const Icon(Icons.open_in_new,
+                                                size: 17),
+                                            label: Text(
+                                                '${guide.publisher}${guide.page == null ? "" : " · p. ${guide.page}"} · ${l.viewGuide}'))),
+                                ]),
+                                if (ready) ...[
+                                  section('02', l.area, Icons.straighten, [
+                                    FarmPicker<bool>(
+                                        value: hectares,
+                                        decoration: InputDecoration(
+                                            labelText: l.areaUnit),
+                                        items: [
+                                          DropdownMenuItem(
+                                              value: true,
+                                              child: Text(l.hectare)),
+                                          DropdownMenuItem(
+                                              value: false, child: Text(l.acre))
+                                        ],
+                                        onChanged: (v) =>
+                                            setState(() => hectares = v!)),
+                                    const SizedBox(height: 8),
+                                    TextField(
+                                        controller: areaController,
+                                        keyboardType: const TextInputType
+                                            .numberWithOptions(decimal: true),
+                                        decoration: InputDecoration(
+                                            labelText: l.plotSize,
+                                            suffixText:
+                                                hectares ? l.hectare : l.acre,
+                                            border: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(14)),
+                                            errorText: areaText.isNotEmpty &&
+                                                    result == null
+                                                ? l.invalidAmount
+                                                : null),
+                                        onChanged: (v) => setState(
+                                            () => areaText = v.trim())),
+                                    const SizedBox(height: 10),
+                                    TimingPanel(
+                                        guide: guide,
+                                        area: result == null
+                                            ? null
+                                            : area *
+                                                (hectares ? 1 : .40468564224),
+                                        stage: stage,
+                                        onStage: (v) =>
+                                            setState(() => stage = v)),
+                                  ]),
+                                  if (result != null)
+                                    section('03', l.referenceProducts,
+                                        Icons.shopping_basket_outlined, [
+                                      if (result.urea > 0)
+                                        product(l.ureaProduct, '46-0-0',
+                                            result.urea),
+                                      if (result.ssp > 0)
+                                        product(l.sspProduct, 'SSP 0-16-0',
+                                            result.ssp),
+                                      if (result.mop > 0)
+                                        product(l.mopProduct, 'MOP 0-0-60',
+                                            result.mop),
+                                      const Divider(),
+                                      if (result.ssp > 0)
+                                        Text(
+                                            '${l.shopSecondary} · S ${(result.ssp * .11).toStringAsFixed(2)} kg'),
+                                      const SizedBox(height: 12),
+                                      FilledButton.icon(
+                                          style: FilledButton.styleFrom(
+                                              backgroundColor: _pine,
+                                              padding:
+                                                  const EdgeInsets.all(14)),
+                                          icon: const Icon(
+                                              Icons.storefront_outlined),
+                                          label: Text(l.showShop),
+                                          onPressed: () {
+                                            FocusScope.of(context).unfocus();
+                                            Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                    builder: (_) => ShopList(
+                                                        title: (loc) {
+                                                          final title = guide !=
+                                                                  null
+                                                              ? guideTitle(
+                                                                  loc, guide)
+                                                              : '${loc.localPlan} · ${loc.regionNames[region]} · ${loc.cropNames[crop] ?? cropName} · ${describeTarget(loc, manual!)}';
+                                                          return stage ==
+                                                                  Stage.season
+                                                              ? title
+                                                              : '$title · ${stageLabel(loc, stage)}';
+                                                        },
+                                                        area: areaText,
+                                                        hectares: hectares,
+                                                        weights: result,
+                                                        details: shop)));
+                                          }),
+                                      const SizedBox(height: 12),
+                                      Text(l.beforeBuying,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w600)),
+                                    ]),
+                                  ExpansionTile(
+                                      title: Text(l.productBasis),
+                                      childrenPadding: const EdgeInsets.all(14),
+                                      children: [
+                                        Text(
+                                            '${manual == null ? l.regionalBasis : l.adviserPlan}\nN · P₂O₅ · K₂O   ${guide?.n ?? manual!.n} – ${guide?.p ?? manual!.p} – ${guide?.k ?? manual!.k} kg/ha'),
+                                        const SizedBox(height: 10),
+                                        Text(l.nutrientMath),
+                                        TextButton(
+                                            onPressed: () =>
+                                                open(CropGuide.gradesSource),
+                                            child: Text(l.gradeGuide))
+                                      ])
+                                ]
+                              ]))
+                    ]))));
   }
 }

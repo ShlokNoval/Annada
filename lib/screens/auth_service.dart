@@ -1,3 +1,4 @@
+import 'notification_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,8 +34,7 @@ class AuthService {
   }
 
   // EMAIL LOGIN
-  Future<UserCredential?> signInWithEmail(
-      String email, String password) async {
+  Future<UserCredential?> signInWithEmail(String email, String password) async {
     final userCred = await _auth.signInWithEmailAndPassword(
       email: email,
       password: password,
@@ -56,12 +56,24 @@ class AuthService {
 
   // LOGOUT
   Future<void> signOut() async {
+    try {
+      await NotificationService.clearTasks();
+    } catch (_) {}
     await _auth.signOut();
     try {
       await _googleSignIn.signOut();
     } catch (_) {}
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    for (final key in [
+      'userName',
+      'profilePhoto',
+      'phoneNumber',
+      'email',
+      'selected_land_name',
+      'selected_land_points'
+    ]) {
+      await prefs.remove(key);
+    }
   }
 }
